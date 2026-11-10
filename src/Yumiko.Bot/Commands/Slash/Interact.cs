@@ -18,6 +18,7 @@ using Yumiko.Bot.Extensions;
 using Yumiko.Bot.Games;
 using Yumiko.Bot.Helpers;
 using Yumiko.Bot.Localization;
+using Yumiko.Bot.Observability;
 using Yumiko.Bot.Services;
 using Yumiko.Bot.Services.State;
 
@@ -121,7 +122,7 @@ public sealed class Interact(
                 new DiscordTextInputComponent("poll_options", placeholder: loc[Keys.poll_options_placeholder], style: DiscordTextInputStyle.Paragraph),
                 loc[Keys.options]));
 
-        InteractivityResult<ModalSubmittedEventArgs> result = await interactivity.WaitForModalAsync(modalId, TimeSpan.FromMinutes(5));
+        InteractivityResult<ModalSubmittedEventArgs> result = await interactivity.WaitForModalAsync(modalId, TimeSpan.FromMinutes(5)).WaitingForUser();
 
         if (result.TimedOut)
         {
@@ -182,7 +183,7 @@ public sealed class Interact(
                 loc[Keys.select_an_option],
                 options.Select(o => new DiscordSelectComponentOption(o, o)))));
 
-        await Task.Delay(TimeSpan.FromMinutes(timeout));
+        await Task.Delay(TimeSpan.FromMinutes(timeout)).WaitingForUser();
 
         pollState.Remove(pollId);
         await ctx.FollowupAsync(new DiscordFollowupMessageBuilder().AddEmbed(PollEmbeds.Results(poll, anonymous, loc)));

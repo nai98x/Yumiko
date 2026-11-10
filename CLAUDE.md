@@ -117,6 +117,14 @@ verdad; el C# se adapta. Tablas, columnas y funciones **en inglés**, como el re
   semilla (`/waifu real`, `/love real`), que se deja intacto.
 - **Catch amplios**: la resiliencia de los loops de juego es intencional. Loguear con
   `DiscordLogService` sin cambiar el flujo.
+- **Observabilidad** (OTLP a Grafana Cloud, solo en release; detalle en `deploy-setup/README.md` →
+  Observability): comandos, eventos y tareas programadas ya abren su span y métrica en
+  `Bot/Observability/` (no instrumentarlos a mano). Toda espera de interacción del usuario
+  (`WaitForButtonAsync`, `WaitForModalAsync`, `WaitForSelectAsync`, `SendPaginated*Async`, los
+  `Task.Delay` de polling de la trivia, la duración de la encuesta, etc.) lleva
+  **`.WaitingForUser()`**: si no, ese tiempo cuenta como procesamiento y el comando aparece como
+  lento. Las métricas solo llevan etiquetas de cardinalidad acotada (nunca ids de usuario/canal/guild,
+  que van en trazas y logs): el plan de Grafana Cloud limita las series activas.
 - **Estilo**: **no** agregar comentarios ni XML summaries explicando *cómo se resolvió* algo o
   justificando un cambio. Comentar solo lo no obvio del dominio; las rarezas de la base de arriba
   califican. Los comentarios que se escriban van **en inglés** (ver "Idioma del código").

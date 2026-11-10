@@ -38,6 +38,7 @@ public static class Program
                 fileSizeLimitBytes: logsSettings.FileSizeBytes,
                 rollOnFileSizeLimit: true,
                 retainedFileCountLimit: logsSettings.RetainedFileCount)
+            .WriteToOtlpIfEnabled()
             .CreateLogger();
 
         try
@@ -98,6 +99,7 @@ public static class Program
             })
             .AddConfiguredDiscordClient(discordToken, botConfig, timeouts)
             .AddSerilog()
+            .AddObservability()
             .AddBotServices();
 
         return host.Build();

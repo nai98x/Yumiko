@@ -11,6 +11,7 @@ using Yumiko.Bot.Configuration;
 using Yumiko.Bot.Events;
 using Yumiko.Bot.Helpers;
 using Yumiko.Bot.Localization;
+using Yumiko.Bot.Observability;
 using Yumiko.Bot.Services;
 using Yumiko.Bot.Services.State;
 
@@ -67,6 +68,7 @@ public static class ServiceCollectionExtensions
         {
             RegisterDefaultCommandProcessors = true,
             UseDefaultCommandErrorHandler = false,
+            CommandExecutor = new TracedCommandExecutor(),
         });
 
         return services;

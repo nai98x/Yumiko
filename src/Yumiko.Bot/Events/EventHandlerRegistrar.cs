@@ -1,6 +1,8 @@
 using DSharpPlus;
+using DSharpPlus.EventArgs;
 using Microsoft.Extensions.DependencyInjection;
 using Yumiko.Bot.Events.Handlers;
+using Yumiko.Bot.Observability;
 
 namespace Yumiko.Bot.Events;
 
@@ -24,12 +26,20 @@ public static class EventHandlerRegistrar
     public static EventHandlingBuilder BindEventHandlers(this EventHandlingBuilder builder)
     {
         return builder
-            .HandleSessionCreated((c, e) => c.ServiceProvider.GetRequiredService<SessionCreatedHandler>().Handle(c, e))
-            .HandleSessionResumed((c, e) => c.ServiceProvider.GetRequiredService<SessionResumedHandler>().Handle(c, e))
-            .HandleZombied((c, e) => c.ServiceProvider.GetRequiredService<ZombiedHandler>().Handle(c, e))
-            .HandleGuildDownloadCompleted((c, e) => c.ServiceProvider.GetRequiredService<GuildDownloadCompletedHandler>().Handle(c, e))
-            .HandleGuildCreated((c, e) => c.ServiceProvider.GetRequiredService<GuildCreatedHandler>().Handle(c, e))
-            .HandleGuildDeleted((c, e) => c.ServiceProvider.GetRequiredService<GuildDeletedHandler>().Handle(c, e))
-            .HandleComponentInteractionCreated((c, e) => c.ServiceProvider.GetRequiredService<ComponentInteractionHandler>().Handle(c, e));
+            .HandleSessionCreated((c, e) => Trace(e, () => c.ServiceProvider.GetRequiredService<SessionCreatedHandler>().Handle(c, e)))
+            .HandleSessionResumed((c, e) => Trace(e, () => c.ServiceProvider.GetRequiredService<SessionResumedHandler>().Handle(c, e)))
+            .HandleZombied((c, e) => Trace(e, () => c.ServiceProvider.GetRequiredService<ZombiedHandler>().Handle(c, e)))
+            .HandleGuildDownloadCompleted((c, e) => Trace(e, () => c.ServiceProvider.GetRequiredService<GuildDownloadCompletedHandler>().Handle(c, e)))
+            .HandleGuildCreated((c, e) => Trace(e, () => c.ServiceProvider.GetRequiredService<GuildCreatedHandler>().Handle(c, e)))
+            .HandleGuildDeleted((c, e) => Trace(e, () => c.ServiceProvider.GetRequiredService<GuildDeletedHandler>().Handle(c, e)))
+            .HandleComponentInteractionCreated((c, e) => Trace(e, () => c.ServiceProvider.GetRequiredService<ComponentInteractionHandler>().Handle(c, e)));
+    }
+
+    private static Task Trace<TArgs>(TArgs _, Func<Task> handle) where TArgs : DiscordEventArgs =>
+        Telemetry.TraceEventAsync(EventName<TArgs>.Value, handle);
+
+    private static class EventName<TArgs>
+    {
+        public static readonly string Value = typeof(TArgs).Name.Replace("EventArgs", "");
     }
 }

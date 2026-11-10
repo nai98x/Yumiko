@@ -6,6 +6,7 @@ using DSharpPlus.Interactivity.EventHandling;
 using Yumiko.Application.Games;
 using Yumiko.Bot.Helpers;
 using Yumiko.Bot.Localization;
+using Yumiko.Bot.Observability;
 using Yumiko.Model.Enum;
 
 namespace Yumiko.Bot.Games;
@@ -35,7 +36,7 @@ public sealed class TicTacToeGameRunner(InteractivityExtension interactivity)
             DiscordUser currentPlayer = firstPlayerTurn ? player1 : player2;
 
             InteractivityResult<ComponentInteractionCreatedEventArgs> move =
-                await interactivity.WaitForButtonAsync(message, currentPlayer, TurnTimeout);
+                await interactivity.WaitForButtonAsync(message, currentPlayer, TurnTimeout).WaitingForUser();
 
             if (move.TimedOut)
             {

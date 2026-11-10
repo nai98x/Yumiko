@@ -11,6 +11,7 @@ using Yumiko.Application.Helpers;
 using Yumiko.Bot.Configuration;
 using Yumiko.Bot.Helpers;
 using Yumiko.Bot.Localization;
+using Yumiko.Bot.Observability;
 using Yumiko.Bot.Services.State;
 using Yumiko.Model.Entities;
 using Yumiko.Model.Enum;
@@ -55,7 +56,7 @@ public sealed class HigherOrLowerGameRunner(
             DiscordMessage message = await ctx.FollowupAsync(await BuildRoundAsync(first, second, gamemode, previousEmbed, null, loc));
 
             InteractivityResult<ComponentInteractionCreatedEventArgs> answer =
-                await interactivity.WaitForButtonAsync(message, ctx.User, AnswerTimeout);
+                await interactivity.WaitForButtonAsync(message, ctx.User, AnswerTimeout).WaitingForUser();
 
             if (answer.TimedOut)
             {
@@ -156,7 +157,7 @@ public sealed class HigherOrLowerGameRunner(
             InteractivityResult<ComponentInteractionCreatedEventArgs> answer = await interactivity.WaitForButtonAsync(
                 message,
                 e => e.Id == CancelCustomId ? players.ContainsKey(e.User.Id) : e.User.Id == current.Id,
-                AnswerTimeout);
+                AnswerTimeout).WaitingForUser();
 
             if (answer.TimedOut)
             {
@@ -265,7 +266,7 @@ public sealed class HigherOrLowerGameRunner(
         }
 
         InteractivityResult<ComponentInteractionCreatedEventArgs> result =
-            await interactivity.WaitForButtonAsync(message, partner, TimeSpan.FromSeconds(timeouts.General));
+            await interactivity.WaitForButtonAsync(message, partner, TimeSpan.FromSeconds(timeouts.General)).WaitingForUser();
 
         bool confirmed = !result.TimedOut && result.Result.Id == ConfirmCustomId;
         invite.Description = description;

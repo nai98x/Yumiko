@@ -73,6 +73,7 @@ src/Yumiko.Bot/
   Helpers/             Embeds, DiscordInteractivity, DiscordLogService, TopggService...
   Events/              EventHandlerRegistrar + Handlers/
   Services/            DiscordBotService, GatewayWatchdogService, MediaCacheRefresher, Scheduling/, State/
+  Observability/       Telemetry (spans + metrics), TracedCommandExecutor, Measurement (.WaitingForUser())
   Localization/        ILocalizer, ResxLocalizer, Loc, Keys
   Resources/           Translations.resx (+ .es), countries.json
   Configuration/       BotConfiguration, BehaviorSettings, BotEnvironment

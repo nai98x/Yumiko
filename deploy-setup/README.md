@@ -132,7 +132,12 @@ token before doing the full smoke test.
    AnilistApiClientId=...
    topggToken=...
    Backups__StatePath=<absolute path of the backup.env ESTADO>
+   OTEL_EXPORTER_OTLP_ENDPOINT=https://otlp-gateway-prod-<region>.grafana.net/otlp
+   OTEL_EXPORTER_OTLP_HEADERS=Authorization=Basic <Grafana Cloud token>
    ```
+
+   Both `OTEL_*` are optional (see [Observability](#observability)): without the endpoint the bot
+   starts anyway and exports nothing.
 
    `Backups__StatePath` accepts neither `%h` nor `$HOME`: systemd expands nothing inside an
    `EnvironmentFile`, so it takes the absolute path (`/home/<user>/...`). It has to match the
@@ -154,6 +159,70 @@ token before doing the full smoke test.
    - `HOST` — host or IP of the server.
    - `USERNAME` — SSH user (the same one running the systemd service).
    - `PRIVATE_KEY` — SSH private key with access to that user.
+
+## Observability
+
+The bot exports logs, traces and metrics over **OTLP** (Grafana Cloud):
+
+- **Logs**: everything that goes through Serilog, with the trace/span id when it happens inside a
+  trace. The ones written during a command carry `command`, `command_type`, `user_id`, `channel_id`
+  and `guild_id`; the ones of an event, `event`; the ones of a scheduled task, `task`. In Loki they
+  are filtered directly, e.g. `{service_name="yumiko"} | command = "games trivia"`.
+- **Traces**: one root span per command (`command anilist profile`), Discord event
+  (`event GuildCreated`) and scheduled task (`task DailyScheduledService`), with the HTTP calls
+  (Discord REST, AniList, etc.) and the PostgreSQL queries (Npgsql) made inside as children.
+- **Metrics**: .NET runtime (GC, threads, memory), HttpClient, DNS and the Npgsql connection pool,
+  plus the bot's own:
+  - `bot_command_duration_seconds` (histogram) — by `command`, `type` (slash/text/user/message) and
+    `outcome` (`ok`/`error`/`checks_failed`). Its `_count` is the number of executions.
+    It measures the **active time**: the waits for user interaction (buttons, selects, modals,
+    paginators, trivia rounds, poll voting) marked with `.WaitingForUser()` are subtracted. Every new
+    interactivity wait has to carry it; in the trace the total wait is recorded as
+    `bot.user_wait.duration`.
+  - `bot_event_duration_seconds` — by `event` (e.g. `GuildCreated`) and `outcome`, also in active
+    time.
+  - `bot_task_duration_seconds` — by `task` (e.g. `DailyScheduledService`) and `outcome`.
+  - `bot_gateway_latency_milliseconds` — heartbeat latency with the Discord gateway, by `shard`.
+  - `bot_guilds` — guilds the bot is in.
+  - `bot_guild_changes_total` — guilds joined or left, by `change` (`joined`/`left`).
+  - `bot_trivia_rounds_total` — trivia rounds played, by `outcome` (`guessed`/`not_guessed`).
+    Cancelled rounds do not count.
+
+  The custom metrics only carry bounded labels (no user/channel/guild ids, which go in the traces):
+  the Grafana Cloud free plan limits the **active series**.
+
+It is configured **only** through the standard OpenTelemetry environment variables; if
+`OTEL_EXPORTER_OTLP_ENDPOINT` is not defined nothing is registered:
+
+| Variable | Where | Value |
+| --- | --- | --- |
+| `OTEL_SERVICE_NAME` | systemd unit | `yumiko` |
+| `OTEL_RESOURCE_ATTRIBUTES` | systemd unit | `service.namespace=<namespace>` |
+| `OTEL_EXPORTER_OTLP_PROTOCOL` | systemd unit | `http/protobuf` |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | `yumiko.env` | OTLP gateway of the Grafana Cloud stack |
+| `OTEL_EXPORTER_OTLP_HEADERS` | `yumiko.env` | `Authorization=Basic <token>` (**secret**) |
+
+The endpoint and token values come from Grafana Cloud → *Connections* → *OpenTelemetry (OTLP)*. In
+the `.env` the header goes literal, without quotes (systemd keeps the space after `Basic`).
+
+Since the unit changed, after copying it it has to be reloaded (the CI does not touch it):
+
+```bash
+cp deploy-setup/yumiko.service ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user restart yumiko
+```
+
+**Locally** (DEBUG build) nothing is exported even if the variables are defined: observability is
+only for the deployed bot.
+
+**Dashboard**: `grafana/dashboard-bot.json` is imported in Grafana (*Dashboards → New → Import →
+Upload dashboard JSON file*). The metrics and logs datasources are picked with the variables at the
+top of the dashboard, so the JSON does not depend on the stack name. Its metric queries filter by
+`job=~".*/yumiko"` (Grafana Cloud builds `job` as `<service.namespace>/<service.name>`), so other
+services exporting the same `bot_*` metrics to the stack do not get mixed in. If it is modified in
+Grafana, export it (*Share → Export → Save to file*, without "Export for sharing externally") and
+replace the file so it stays versioned.
 
 ## Operation
 

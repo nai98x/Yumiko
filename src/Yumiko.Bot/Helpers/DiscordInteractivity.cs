@@ -5,6 +5,7 @@ using DSharpPlus.Interactivity;
 using DSharpPlus.Interactivity.EventHandling;
 using Yumiko.Bot.Configuration;
 using Yumiko.Bot.Localization;
+using Yumiko.Bot.Observability;
 using Yumiko.Model.Entities;
 
 namespace Yumiko.Bot.Helpers;
@@ -54,7 +55,7 @@ public sealed class DiscordInteractivity(InteractivityExtension interactivity, T
             .AddActionRowComponent(new DiscordSelectComponent(SelectCustomId, loc[Keys.select_an_option], items)));
 
         InteractivityResult<ComponentInteractionCreatedEventArgs> result =
-            await interactivity.WaitForSelectAsync(message, ctx.User, SelectCustomId, TimeSpan.FromSeconds(timeouts.General));
+            await interactivity.WaitForSelectAsync(message, ctx.User, SelectCustomId, TimeSpan.FromSeconds(timeouts.General)).WaitingForUser();
 
         return result.TimedOut ? null : int.Parse(result.Result.Values[0]);
     }
@@ -69,7 +70,7 @@ public sealed class DiscordInteractivity(InteractivityExtension interactivity, T
                 new DiscordButtonComponent(DiscordButtonStyle.Danger, "false", loc[Keys.no])));
 
         InteractivityResult<ComponentInteractionCreatedEventArgs> result =
-            await interactivity.WaitForButtonAsync(message, ctx.User, TimeSpan.FromSeconds(timeouts.General));
+            await interactivity.WaitForButtonAsync(message, ctx.User, TimeSpan.FromSeconds(timeouts.General)).WaitingForUser();
 
         await ctx.DeleteFollowupAsync(message.Id);
 

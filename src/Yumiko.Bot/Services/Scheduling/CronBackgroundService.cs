@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using NCrontab;
+using Yumiko.Bot.Observability;
 
 namespace Yumiko.Bot.Services.Scheduling;
 
@@ -46,7 +47,7 @@ public abstract class CronBackgroundService(DiscordBotService discordBotService,
 
             try
             {
-                await DoWorkAsync(stoppingToken);
+                await Telemetry.TraceTaskAsync(GetType().Name, () => DoWorkAsync(stoppingToken));
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {

@@ -16,6 +16,7 @@ using Yumiko.Bot.Configuration;
 using Yumiko.Bot.Extensions;
 using Yumiko.Bot.Helpers;
 using Yumiko.Bot.Localization;
+using Yumiko.Bot.Observability;
 using Yumiko.Bot.Services;
 using Yumiko.Model.Entities;
 using Yumiko.Model.Entities.Anilist;
@@ -82,7 +83,7 @@ public sealed class Anilist(
         }
 
         InteractivityResult<ComponentInteractionCreatedEventArgs> button =
-            await interactivity.WaitForButtonAsync(message, TimeSpan.FromMinutes(5));
+            await interactivity.WaitForButtonAsync(message, TimeSpan.FromMinutes(5)).WaitingForUser();
 
         if (button.TimedOut)
         {
@@ -100,7 +101,7 @@ public sealed class Anilist(
                 new DiscordTextInputComponent("AniListToken", placeholder: loc[Keys.paste_code_here]),
                 loc[Keys.code]));
 
-        InteractivityResult<ModalSubmittedEventArgs> modal = await interactivity.WaitForModalAsync(modalId, TimeSpan.FromMinutes(5));
+        InteractivityResult<ModalSubmittedEventArgs> modal = await interactivity.WaitForModalAsync(modalId, TimeSpan.FromMinutes(5)).WaitingForUser();
 
         if (modal.TimedOut)
         {
@@ -487,7 +488,7 @@ public sealed class Anilist(
         }
 
         using CancellationTokenSource cts = new(TimeSpan.FromSeconds(timeouts.General));
-        await interactivity.SendPaginatedResponseAsync(ctx.Interaction, false, ctx.User, pages, token: cts.Token);
+        await interactivity.SendPaginatedResponseAsync(ctx.Interaction, false, ctx.User, pages, token: cts.Token).WaitingForUser();
     }
 
     /// <summary>Stops if the bot has not finished initializing; otherwise it defers the response.</summary>

@@ -7,6 +7,7 @@ using Yumiko.Bot.Configuration;
 using Yumiko.Bot.Extensions;
 using Yumiko.Bot.Helpers;
 using Yumiko.Bot.Localization;
+using Yumiko.Bot.Observability;
 using Yumiko.Bot.Services.State;
 using Yumiko.Model.Entities;
 using Yumiko.Model.Enum;
@@ -133,7 +134,7 @@ public sealed class TriviaGameRunner(
                     .AddActionRowComponent(LobbyButtons(loc)));
             }
 
-            await Task.Delay(PollingIntervalMs);
+            await Task.Delay(PollingIntervalMs).WaitingForUser();
         }
 
         if (!lobby.Close())
@@ -237,6 +238,11 @@ public sealed class TriviaGameRunner(
 
         string reveal = correct.Description.NormalizeDescription();
         RoundResult result = await WaitForAnswerAsync(ctx, message, reveal, participants, showHint, loc);
+
+        if (result is RoundResult.Guessed or RoundResult.NotGuessed)
+        {
+            Telemetry.RecordTriviaRound(result == RoundResult.Guessed ? TriviaRoundOutcome.Guessed : TriviaRoundOutcome.NotGuessed);
+        }
 
         return result;
     }
@@ -346,7 +352,7 @@ public sealed class TriviaGameRunner(
                 await ShowHintAsync(ctx, showHint);
             }
 
-            await Task.Delay(PollingIntervalMs);
+            await Task.Delay(PollingIntervalMs).WaitingForUser();
         }
 
         await ctx.FollowupAsync(new DiscordFollowupMessageBuilder().AddEmbed(new DiscordEmbedBuilder

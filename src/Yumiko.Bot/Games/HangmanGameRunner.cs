@@ -8,6 +8,7 @@ using Yumiko.Application.Games;
 using Yumiko.Bot.Extensions;
 using Yumiko.Bot.Helpers;
 using Yumiko.Bot.Localization;
+using Yumiko.Bot.Observability;
 
 namespace Yumiko.Bot.Games;
 
@@ -42,7 +43,7 @@ public sealed class HangmanGameRunner(InteractivityExtension interactivity)
                     new DiscordButtonComponent(DiscordButtonStyle.Danger, $"cancel-{guid}", loc[Keys.finish_game])));
 
             InteractivityResult<ComponentInteractionCreatedEventArgs> button =
-                await interactivity.WaitForButtonAsync(message, ButtonTimeout);
+                await interactivity.WaitForButtonAsync(message, ButtonTimeout).WaitingForUser();
 
             if (button.TimedOut)
             {
@@ -88,7 +89,7 @@ public sealed class HangmanGameRunner(InteractivityExtension interactivity)
             .AddTextInput(new DiscordTextInputComponent("value"), loc[Keys.guess]));
 
         InteractivityResult<ModalSubmittedEventArgs> modal =
-            await interactivity.WaitForModalAsync(modalId, buttonInteraction.User);
+            await interactivity.WaitForModalAsync(modalId, buttonInteraction.User).WaitingForUser();
 
         if (modal.TimedOut)
         {

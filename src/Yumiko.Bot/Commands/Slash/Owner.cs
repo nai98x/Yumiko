@@ -14,6 +14,7 @@ using Yumiko.Bot.Configuration;
 using Yumiko.Bot.Extensions;
 using Yumiko.Bot.Helpers;
 using Yumiko.Bot.Localization;
+using Yumiko.Bot.Observability;
 using Yumiko.Bot.Services.State;
 using Yumiko.Model.Entities.Anilist;
 using Yumiko.Model.Interfaces;
@@ -103,7 +104,7 @@ public sealed class Owner(
         await ctx.DeleteResponseAsync();
 
         using CancellationTokenSource cts = new(TimeSpan.FromSeconds(timeouts.General));
-        await interactivity.SendPaginatedMessageAsync(ctx.Channel, ctx.User, pages, token: cts.Token);
+        await interactivity.SendPaginatedMessageAsync(ctx.Channel, ctx.User, pages, token: cts.Token).WaitingForUser();
     }
 
     [Command("deleteguild")]
