@@ -148,7 +148,7 @@ public sealed class Anilist(
 
         bool deleted = await anilistUsers.DeleteAnilistAsync(ctx.User.Id);
 
-        await ctx.FollowupAsync(new DiscordFollowupMessageBuilder().AddEmbed(deleted
+        await ctx.EditResponseAsync(new DiscordWebhookBuilder().AddEmbed(deleted
             ? new DiscordEmbedBuilder
             {
                 Title = loc[Keys.success],

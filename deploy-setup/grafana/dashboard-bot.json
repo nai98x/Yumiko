@@ -33,6 +33,25 @@
         "regex": ".*-logs$",
         "current": {},
         "hide": 0
+      },
+      {
+        "type": "custom",
+        "name": "level",
+        "label": "Log level",
+        "query": "fatal,error,warn,info",
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".+",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "hide": 0
       }
     ]
   },
@@ -259,7 +278,7 @@
             "type": "loki",
             "uid": "${ds_loki}"
           },
-          "expr": "sum(count_over_time({service_name=\"yumiko\", detected_level=~\"error|fatal|critical\"} [$__range])) or vector(0)",
+          "expr": "sum(count_over_time({service_name=\"yumiko\"} | detected_level=~\"error|fatal|critical\" [$__range])) or vector(0)",
           "refId": "A",
           "legendFormat": "__auto",
           "instant": true,
@@ -471,7 +490,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "none",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -714,14 +733,15 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "none",
           "custom": {
             "drawStyle": "line",
             "lineWidth": 2,
             "fillOpacity": 10,
             "showPoints": "never",
             "spanNulls": true
-          }
+          },
+          "decimals": 0
         },
         "overrides": []
       },
@@ -740,63 +760,7 @@
       "gridPos": {
         "x": 0,
         "y": 10,
-        "w": 8,
-        "h": 9
-      }
-    },
-    {
-      "type": "timeseries",
-      "title": "Guild joins and leaves per hour",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${ds_prom}"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${ds_prom}"
-          },
-          "expr": "sum by (change) (rate(bot_guild_changes_total{job=~\".*/yumiko\"}[$__rate_interval])) * 3600",
-          "refId": "A",
-          "legendFormat": "{{change}}",
-          "range": true
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 2,
-            "fillOpacity": 40,
-            "showPoints": "never",
-            "spanNulls": true,
-            "stacking": {
-              "mode": "normal",
-              "group": "A"
-            }
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "id": 14,
-      "gridPos": {
-        "x": 8,
-        "y": 10,
-        "w": 8,
+        "w": 16,
         "h": 9
       }
     },
@@ -827,7 +791,8 @@
           "min": 0,
           "color": {
             "mode": "continuous-BlPu"
-          }
+          },
+          "decimals": 0
         },
         "overrides": []
       },
@@ -894,7 +859,8 @@
           "min": 0,
           "color": {
             "mode": "continuous-BlPu"
-          }
+          },
+          "decimals": 0
         },
         "overrides": []
       },
@@ -1059,7 +1025,8 @@
           "color": {
             "mode": "fixed",
             "fixedColor": "red"
-          }
+          },
+          "decimals": 0
         },
         "overrides": []
       },
@@ -1284,7 +1251,8 @@
           "min": 0,
           "color": {
             "mode": "continuous-BlPu"
-          }
+          },
+          "decimals": 0
         },
         "overrides": []
       },
@@ -1665,7 +1633,7 @@
     },
     {
       "type": "logs",
-      "title": "Latest errors",
+      "title": "Latest logs",
       "datasource": {
         "type": "loki",
         "uid": "${ds_loki}"
@@ -1676,7 +1644,7 @@
             "type": "loki",
             "uid": "${ds_loki}"
           },
-          "expr": "{service_name=\"yumiko\", detected_level=~\"error|fatal|critical\"}",
+          "expr": "{service_name=\"yumiko\"} | detected_level=~\"$level\"",
           "refId": "A"
         }
       ],

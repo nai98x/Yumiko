@@ -60,10 +60,13 @@ public sealed class DiscordInteractivity(InteractivityExtension interactivity, T
         return result.TimedOut ? null : int.Parse(result.Result.Values[0]);
     }
 
-    /// <summary>Confirmation with buttons. A timeout counts as "no".</summary>
+    /// <summary>
+    /// Confirmation with buttons on the original response, which the caller then edits or deletes.
+    /// A timeout counts as "no".
+    /// </summary>
     public async Task<bool> ConfirmAsync(SlashCommandContext ctx, string title, string description, Loc loc)
     {
-        DiscordMessage message = await ctx.FollowupAsync(new DiscordFollowupMessageBuilder()
+        DiscordMessage message = await ctx.EditResponseAsync(new DiscordWebhookBuilder()
             .AddEmbed(new DiscordEmbedBuilder { Title = title, Description = description })
             .AddActionRowComponent(
                 new DiscordButtonComponent(DiscordButtonStyle.Success, "true", loc[Keys.yes]),
@@ -71,8 +74,6 @@ public sealed class DiscordInteractivity(InteractivityExtension interactivity, T
 
         InteractivityResult<ComponentInteractionCreatedEventArgs> result =
             await interactivity.WaitForButtonAsync(message, ctx.User, TimeSpan.FromSeconds(timeouts.General)).WaitingForUser();
-
-        await ctx.DeleteFollowupAsync(message.Id);
 
         return !result.TimedOut && bool.Parse(result.Result.Id);
     }
