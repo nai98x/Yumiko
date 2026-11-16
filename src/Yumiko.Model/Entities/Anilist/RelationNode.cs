@@ -1,4 +1,3 @@
-﻿
 namespace Yumiko.Model.Entities.Anilist
 {
     using Yumiko.Model.Enum;
@@ -7,6 +6,6 @@ namespace Yumiko.Model.Entities.Anilist
     {
         public int Id { get; set; }
 
-        public MediaType type { get; set; }
+        public MediaType Type { get; set; }
     }
 }

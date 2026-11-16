@@ -167,6 +167,26 @@ internal sealed class AnilistClient(AnilistGraphQLExecutor executor) : IAnilistC
         return (response.Data?.User, response.Data?.Recommendations);
     }
 
+    public async Task<MediaListCollection?> GetSeenMediaRelationsAsync(int userId, MediaType type, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            AnilistResponse<SeenMediaRelationsResponse> response = await executor.SendQueryAsync<SeenMediaRelationsResponse>(
+                new GraphQLRequest
+                {
+                    Query = AnilistQueries.SeenMediaRelations,
+                    Variables = new { userId, type = System.Enum.GetName(type) },
+                },
+                cancellationToken);
+
+            return response.Data?.MediaListCollection;
+        }
+        catch (AnilistNotFoundException)
+        {
+            return null;
+        }
+    }
+
     public async Task<CharacterOld?> GetRandomCharacterSimpleAsync(int page, CancellationToken cancellationToken = default)
     {
         AnilistResponse<SimpleCharacterPageResponse> response = await executor.SendQueryAsync<SimpleCharacterPageResponse>(

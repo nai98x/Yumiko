@@ -56,10 +56,28 @@ public class RecommendationServiceTests
             ],
         };
 
-    private static MediaUserList ListWith(params int[] mediaIds) => new()
+    private static MediaListCollection Seen(int mediaId, params (int Id, MediaType Type, string RelationType)[] relations) => new()
     {
-        Name = "Completed",
-        Entries = [.. mediaIds.Select(id => new MediaUserEntry { Media = new Media { Id = id, Title = new MediaTitle { Romaji = $"m{id}" } } })],
+        Lists =
+        [
+            new MediaList
+            {
+                Entries =
+                [
+                    new MediaEntry
+                    {
+                        MediaId = mediaId,
+                        Media = new MediaRecommendations
+                        {
+                            Relations = new RelationsConnection
+                            {
+                                Edges = [.. relations.Select(r => new RelationEdge { RelationType = r.RelationType, Node = new RelationNode { Id = r.Id, Type = r.Type } })],
+                            },
+                        },
+                    },
+                ],
+            },
+        ],
     };
 
     [Fact]
@@ -68,7 +86,6 @@ public class RecommendationServiceTests
         FakeAnilistClient client = new()
         {
             Recommendations = (_, _) => (null, null),
-            MediaLists = (_, _, _) => null,
         };
 
         (User? profile, List<AnimeRecommendation> recommendations) =
@@ -85,15 +102,14 @@ public class RecommendationServiceTests
         FakeAnilistClient client = new()
         {
             Recommendations = (_, _) => (profile, null),
-            MediaLists = (_, _, _) => null,
         };
 
-        (User? devuelto, List<AnimeRecommendation> recommendations) =
+        (User? returned, List<AnimeRecommendation> recommendations) =
             await new RecommendationService(client).GetAsync(42, MediaType.ANIME);
 
-        Assert.Same(profile, devuelto);
+        Assert.Same(profile, returned);
         Assert.Empty(recommendations);
-        Assert.Empty(client.ListasPedidas);
+        Assert.Empty(client.RequestedSeenTypes);
     }
 
     [Fact]
@@ -102,15 +118,11 @@ public class RecommendationServiceTests
         FakeAnilistClient client = new()
         {
             Recommendations = (_, _) => (Profile(7, 1), Collection(1, 10, 100, "Steins;Gate")),
-            MediaLists = (_, _, _) => null,
         };
 
         await new RecommendationService(client).GetAsync(42, MediaType.ANIME);
 
-        // For anime recommendations the MANGA lists are queried, not the anime ones.
-        Assert.Equal(
-            [(MediaUserStatus.COMPLETED, MediaType.MANGA), (MediaUserStatus.CURRENT, MediaType.MANGA)],
-            client.ListasPedidas);
+        Assert.Equal([MediaType.MANGA], client.RequestedSeenTypes);
     }
 
     [Fact]
@@ -119,12 +131,11 @@ public class RecommendationServiceTests
         FakeAnilistClient client = new()
         {
             Recommendations = (_, _) => (Profile(7, 1), Collection(1, 10, 100, "Berserk")),
-            MediaLists = (_, _, _) => null,
         };
 
         await new RecommendationService(client).GetAsync(42, MediaType.MANGA);
 
-        Assert.All(client.ListasPedidas, pedido => Assert.Equal(MediaType.ANIME, pedido.Type));
+        Assert.Equal([MediaType.ANIME], client.RequestedSeenTypes);
     }
 
     [Fact]
@@ -134,16 +145,15 @@ public class RecommendationServiceTests
         FakeAnilistClient client = new()
         {
             Recommendations = (_, _) => (Profile(7, 1), Collection(1, 10, 100, "Steins;Gate")),
-            MediaLists = (_, _, _) => null,
         };
 
         (_, List<AnimeRecommendation> recommendations) =
             await new RecommendationService(client).GetAsync(42, MediaType.ANIME);
 
-        AnimeRecommendation recomendacion = Assert.Single(recommendations);
-        Assert.Equal(100, recomendacion.Id);
-        Assert.Equal("Steins;Gate", recomendacion.Title);
-        Assert.Equal(6m, recomendacion.Score);
+        AnimeRecommendation recommendation = Assert.Single(recommendations);
+        Assert.Equal(100, recommendation.Id);
+        Assert.Equal("Steins;Gate", recommendation.Title);
+        Assert.Equal(6m, recommendation.Score);
     }
 
     [Fact]
@@ -152,7 +162,7 @@ public class RecommendationServiceTests
         FakeAnilistClient client = new()
         {
             Recommendations = (_, _) => (Profile(7, 1), Collection(1, 10, 100, "Steins;Gate")),
-            MediaLists = (_, status, _) => status == MediaUserStatus.COMPLETED ? ListWith(100) : null,
+            SeenMediaRelations = (_, _) => Seen(100),
         };
 
         (_, List<AnimeRecommendation> recommendations) =
@@ -162,16 +172,16 @@ public class RecommendationServiceTests
     }
 
     [Fact]
-    public async Task GetAsync_AlsoDropsWhatIsInProgress()
+    public async Task GetAsync_DropsTheMangaOfAnAnimeTheUserAlreadyWatched()
     {
         FakeAnilistClient client = new()
         {
-            Recommendations = (_, _) => (Profile(7, 1), Collection(1, 10, 100, "Steins;Gate")),
-            MediaLists = (_, status, _) => status == MediaUserStatus.CURRENT ? ListWith(100) : null,
+            Recommendations = (_, _) => (Profile(7, 1), Collection(1, 10, 30011, "Naruto")),
+            SeenMediaRelations = (_, _) => Seen(20, (30011, MediaType.MANGA, "SOURCE")),
         };
 
         (_, List<AnimeRecommendation> recommendations) =
-            await new RecommendationService(client).GetAsync(42, MediaType.ANIME);
+            await new RecommendationService(client).GetAsync(42, MediaType.MANGA);
 
         Assert.Empty(recommendations);
     }
@@ -182,7 +192,6 @@ public class RecommendationServiceTests
         FakeAnilistClient client = new()
         {
             Recommendations = (_, _) => (Profile(7, 0), Collection(1, 10, 100, "Steins;Gate")),
-            MediaLists = (_, _, _) => null,
         };
 
         (User? profile, List<AnimeRecommendation> recommendations) =

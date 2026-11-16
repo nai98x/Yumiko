@@ -1,5 +1,6 @@
 using Yumiko.Application.Anilist;
 using Yumiko.Model.Entities.Anilist;
+using Yumiko.Model.Enum;
 
 namespace Yumiko.Application.Tests.Anilist;
 
@@ -180,5 +181,58 @@ public class RecommendationScoringTests
     {
         // The threshold defines what is shown: lowering it fills the embed with noise, raising it empties it.
         Assert.Equal(3m, RecommendationScoring.MinimumScore);
+    }
+
+    private static MediaListCollection Seen(int mediaId, params (int Id, MediaType Type, string RelationType)[] relations) =>
+        Collection(new MediaEntry
+        {
+            MediaId = mediaId,
+            Media = new MediaRecommendations
+            {
+                Relations = new RelationsConnection
+                {
+                    Edges = [.. relations.Select(r => new RelationEdge { RelationType = r.RelationType, Node = new RelationNode { Id = r.Id, Type = r.Type } })],
+                },
+            },
+        });
+
+    [Fact]
+    public void ExcludedFromOtherType_WithoutListExcludesNothing()
+    {
+        Assert.Empty(RecommendationScoring.ExcludedFromOtherType(null, MediaType.MANGA));
+    }
+
+    [Theory]
+    [InlineData("SOURCE")]
+    [InlineData("ADAPTATION")]
+    [InlineData("ALTERNATIVE")]
+    public void ExcludedFromOtherType_IncludesTheSeenMediaAndItsSameStoryRelations(string relationType)
+    {
+        HashSet<int> excluded = RecommendationScoring.ExcludedFromOtherType(
+            Seen(20, (30011, MediaType.MANGA, relationType)), MediaType.MANGA);
+
+        Assert.Equal([20, 30011], excluded.Order());
+    }
+
+    [Theory]
+    [InlineData("SEQUEL")]
+    [InlineData("PREQUEL")]
+    [InlineData("SPIN_OFF")]
+    [InlineData("SIDE_STORY")]
+    public void ExcludedFromOtherType_KeepsRelationsThatAreNewContent(string relationType)
+    {
+        HashSet<int> excluded = RecommendationScoring.ExcludedFromOtherType(
+            Seen(20, (30011, MediaType.MANGA, relationType)), MediaType.MANGA);
+
+        Assert.Equal([20], excluded);
+    }
+
+    [Fact]
+    public void ExcludedFromOtherType_IgnoresRelationsOfAnotherType()
+    {
+        HashSet<int> excluded = RecommendationScoring.ExcludedFromOtherType(
+            Seen(20, (21, MediaType.ANIME, "ALTERNATIVE")), MediaType.MANGA);
+
+        Assert.Equal([20], excluded);
     }
 }

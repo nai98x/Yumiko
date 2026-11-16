@@ -15,7 +15,6 @@ public class ApplicationServiceExtensionsTests
         services.AddSingleton<IAnilistClient>(new FakeAnilistClient
         {
             Recommendations = (_, _) => (null, null),
-            MediaLists = (_, _, _) => null,
         });
 
         using ServiceProvider provider = services.AddApplication().BuildServiceProvider(new ServiceProviderOptions

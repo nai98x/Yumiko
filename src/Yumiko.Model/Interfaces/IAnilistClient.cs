@@ -32,6 +32,12 @@ public interface IAnilistClient
 
     Task<(User? User, MediaListCollection? Recommendations)> GetRecommendationsAsync(int userId, MediaType type, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Completed, current and repeating entries of the user's <paramref name="type"/> list, each with the
+    /// relations of its media. Returns <c>null</c> when the user has no such list.
+    /// </summary>
+    Task<MediaListCollection?> GetSeenMediaRelationsAsync(int userId, MediaType type, CancellationToken cancellationToken = default);
+
     /// <summary>Random character from page <paramref name="page"/> sorted by favourites.</summary>
     Task<CharacterOld?> GetRandomCharacterSimpleAsync(int page, CancellationToken cancellationToken = default);
 

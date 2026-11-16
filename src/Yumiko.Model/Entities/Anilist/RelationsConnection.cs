@@ -1,8 +1,8 @@
-﻿
+
 namespace Yumiko.Model.Entities.Anilist
 {
     public class RelationsConnection
     {
-        public List<RelationNode>? Nodes { get; set; }
+        public List<RelationEdge>? Edges { get; set; }
     }
 }

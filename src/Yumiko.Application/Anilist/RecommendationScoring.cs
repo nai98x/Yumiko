@@ -1,5 +1,6 @@
 using Yumiko.Model.Entities;
 using Yumiko.Model.Entities.Anilist;
+using Yumiko.Model.Enum;
 
 namespace Yumiko.Application.Anilist;
 
@@ -17,7 +18,7 @@ public static class RecommendationScoring
     /// <param name="meanScore">Average user score for that type.</param>
     /// <param name="standardDeviation">User standard deviation. If it is 0 there is no way to normalize.</param>
     /// <param name="preferEnglishTitle">Whether the profile has titles configured in English.</param>
-    /// <param name="excludedIds">Ids of the other type the user already watched or is watching.</param>
+    /// <param name="excludedIds">Ids already known through the other type list (see <see cref="ExcludedFromOtherType"/>).</param>
     public static List<AnimeRecommendation> Score(
         MediaListCollection? collection,
         decimal meanScore,
@@ -93,6 +94,36 @@ public static class RecommendationScoring
         }
 
         return [.. recommendations.OrderByDescending(x => x.Score).Where(x => x.Score >= MinimumScore)];
+    }
+
+    /// <summary>
+    /// Relations that tell the same story in another format: having watched the anime means knowing its
+    /// manga and vice versa. Sequels, prequels and spin-offs are left out on purpose: they are new content.
+    /// </summary>
+    private static readonly HashSet<string> SameStoryRelations = ["SOURCE", "ADAPTATION", "ALTERNATIVE"];
+
+    /// <summary>
+    /// Ids to exclude from the <paramref name="targetType"/> recommendations given the user's list of the
+    /// other type: the seen media themselves and their same-story relations of <paramref name="targetType"/>.
+    /// </summary>
+    public static HashSet<int> ExcludedFromOtherType(MediaListCollection? seenOfOtherType, MediaType targetType)
+    {
+        HashSet<int> excluded = [];
+
+        foreach (MediaEntry entry in (seenOfOtherType?.Lists ?? []).SelectMany(l => l.Entries ?? []))
+        {
+            excluded.Add(entry.MediaId);
+
+            foreach (RelationEdge edge in entry.Media?.Relations?.Edges ?? [])
+            {
+                if (edge.Node is not null && edge.Node.Type == targetType && SameStoryRelations.Contains(edge.RelationType))
+                {
+                    excluded.Add(edge.Node.Id);
+                }
+            }
+        }
+
+        return excluded;
     }
 
     /// <summary>

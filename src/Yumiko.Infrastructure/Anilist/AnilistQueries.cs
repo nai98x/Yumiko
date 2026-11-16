@@ -350,12 +350,6 @@ internal static class AnilistQueries
                             score(format: POINT_100)
                             status
                             media {
-                                relations {
-                                    nodes {
-                                        id
-                                        type
-                                    }
-                                }
                                 recommendations(sort: RATING_DESC, perPage: 5) {
                                     nodes {
                                         rating
@@ -365,6 +359,30 @@ internal static class AnilistQueries
                                                 romaji
                                                 english
                                             }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        ";
+
+    internal const string SeenMediaRelations = @"
+            query($userId: Int, $type: MediaType) {
+                MediaListCollection(userId: $userId, type: $type, status_in: [COMPLETED, CURRENT, REPEATING], forceSingleCompletedList: true) {
+                    lists {
+                        entries {
+                            mediaId
+                            status
+                            media {
+                                relations {
+                                    edges {
+                                        relationType
+                                        node {
+                                            id
+                                            type
                                         }
                                     }
                                 }

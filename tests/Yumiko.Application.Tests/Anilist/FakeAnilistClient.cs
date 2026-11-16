@@ -13,18 +13,20 @@ internal sealed class FakeAnilistClient : IAnilistClient
 {
     public required Func<int, MediaType, (User?, MediaListCollection?)> Recommendations { get; init; }
 
-    public required Func<int, MediaUserStatus, MediaType, MediaUserList?> MediaLists { get; init; }
+    public Func<int, MediaType, MediaListCollection?> SeenMediaRelations { get; init; } = (_, _) => null;
 
-    public List<(MediaUserStatus Status, MediaType Type)> ListasPedidas { get; } = [];
+    public List<MediaType> RequestedSeenTypes { get; } = [];
 
     public Task<(User? User, MediaListCollection? Recommendations)> GetRecommendationsAsync(int userId, MediaType type, CancellationToken cancellationToken = default) =>
         Task.FromResult(Recommendations(userId, type));
 
-    public Task<MediaUserList?> GetMediaListsAsync(int userId, MediaUserStatus status, MediaUserSort order, MediaTitleType titleLanguage, MediaType type, CancellationToken cancellationToken = default)
+    public Task<MediaListCollection?> GetSeenMediaRelationsAsync(int userId, MediaType type, CancellationToken cancellationToken = default)
     {
-        ListasPedidas.Add((status, type));
-        return Task.FromResult(MediaLists(userId, status, type));
+        RequestedSeenTypes.Add(type);
+        return Task.FromResult(SeenMediaRelations(userId, type));
     }
+
+    public Task<MediaUserList?> GetMediaListsAsync(int userId, MediaUserStatus status, MediaUserSort order, MediaTitleType titleLanguage, MediaType type, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
     public Task<List<Media>> SearchMediaAsync(string search, MediaType type, int perPage, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
