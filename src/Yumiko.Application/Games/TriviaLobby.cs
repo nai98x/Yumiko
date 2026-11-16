@@ -49,9 +49,6 @@ public sealed class TriviaLobby
 
     public TriviaLobbyStatus Status { get; private set; }
 
-    /// <summary>Bumped on every roster change, so whoever shows the lobby knows when to redraw it.</summary>
-    public int Version { get; private set; }
-
     public IReadOnlyList<ulong> Players
     {
         get
@@ -78,7 +75,6 @@ public sealed class TriviaLobby
             }
 
             _players.Add(userId);
-            Version++;
             return TriviaLobbyJoinResult.Joined;
         }
     }
@@ -102,7 +98,6 @@ public sealed class TriviaLobby
                 return TriviaLobbyLeaveResult.NotJoined;
             }
 
-            Version++;
             return TriviaLobbyLeaveResult.Left;
         }
     }

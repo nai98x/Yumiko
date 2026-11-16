@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using DSharpPlus.Entities;
 using Yumiko.Application.Games;
+using Yumiko.Bot.Localization;
 using Yumiko.Model.Enum;
 
 namespace Yumiko.Bot.Games;
@@ -32,6 +33,9 @@ public sealed class Trivia
 
     public DiscordUser? CreatedBy { get; set; }
 
+    // The match is shown in the locale of whoever started it, also when another player's click redraws it.
+    public required Loc Loc { get; init; }
+
     public bool Canceled { get; set; }
 }
 
@@ -39,9 +43,12 @@ public sealed class QuizRound
 {
     public required TriviaRoundState State { get; init; }
 
-    // Set by the component handler only after the interaction has been answered, so the runner does not
-    // start posting followups while the response is still in flight.
-    public bool Resolved { get; set; }
+    private readonly TaskCompletionSource _resolution = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public bool Resolved => _resolution.Task.IsCompleted;
+
+    /// <summary>Completes as soon as the round is resolved, so the runner reacts without waiting for its next poll.</summary>
+    public Task Resolution => _resolution.Task;
 
     public DiscordUser? Guesser { get; set; }
 
@@ -50,6 +57,9 @@ public sealed class QuizRound
     public string? MissedAttempt { get; set; }
 
     public DateTimeOffset GuessTime { get; set; }
+
+    /// <summary>Call only after setting the outcome fields: the runner reads them as soon as this completes.</summary>
+    public void Resolve() => _resolution.TrySetResult();
 }
 
 public sealed class GameUser

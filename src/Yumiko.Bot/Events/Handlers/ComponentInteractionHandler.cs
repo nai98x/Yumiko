@@ -3,6 +3,7 @@ using DSharpPlus.Entities;
 using DSharpPlus.EventArgs;
 using Microsoft.Extensions.Logging;
 using Yumiko.Application.Games;
+using Yumiko.Bot.Configuration;
 using Yumiko.Bot.Games;
 using Yumiko.Bot.Localization;
 using Yumiko.Bot.Services.State;
@@ -18,6 +19,7 @@ public sealed class ComponentInteractionHandler(
     PollState pollState,
     TriviaState triviaState,
     ILocalizer localizer,
+    TimeoutSettings timeouts,
     ILogger<ComponentInteractionHandler> logger)
 {
     public const string PollSelectPrefix = "poll-select-";
@@ -118,7 +120,9 @@ public sealed class ComponentInteractionHandler(
     }
 
     /// <summary>
-    /// The lobby message itself is redrawn by the runner, so a roster change only needs to be acknowledged.
+    /// A roster change redraws the lobby in the response to the click itself: editing it as a followup would go
+    /// through the rate limit bucket DSharpPlus shares among the followup edits of the whole bot. The start is
+    /// drawn by the runner.
     /// </summary>
     private async Task HandleTriviaLobbyAsync(ComponentInteractionCreatedEventArgs args)
     {
@@ -130,25 +134,37 @@ public sealed class ComponentInteractionHandler(
 
         Loc loc = localizer.For(args.Interaction.Locale);
 
-        string? error = args.Id switch
+        (string? error, bool rosterChanged) = args.Id switch
         {
             _ when args.Id.StartsWith(TriviaCustomIds.JoinPrefix, StringComparison.Ordinal) => lobby.Join(args.User.Id) switch
             {
-                TriviaLobbyJoinResult.AlreadyJoined => loc[Keys.already_joined],
-                TriviaLobbyJoinResult.NotOpen => loc[Keys.game_already_started],
-                _ => null,
+                TriviaLobbyJoinResult.AlreadyJoined => (loc[Keys.already_joined], false),
+                TriviaLobbyJoinResult.NotOpen => (loc[Keys.game_already_started], false),
+                _ => (null, true),
             },
             _ when args.Id.StartsWith(TriviaCustomIds.LeavePrefix, StringComparison.Ordinal) => lobby.Leave(args.User.Id) switch
             {
-                TriviaLobbyLeaveResult.IsOwner => loc[Keys.owner_cannot_leave],
-                _ => null,
+                TriviaLobbyLeaveResult.IsOwner => (loc[Keys.owner_cannot_leave], false),
+                TriviaLobbyLeaveResult.Left => (null, true),
+                _ => (null, false),
             },
             _ => lobby.Start(args.User.Id) switch
             {
-                TriviaLobbyStartResult.NotOwner => loc.Format(Keys.only_owner_can_start, trivia.CreatedBy?.Mention ?? "-"),
-                _ => null,
+                TriviaLobbyStartResult.NotOwner => (loc.Format(Keys.only_owner_can_start, trivia.CreatedBy?.Mention ?? "-"), false),
+                _ => ((string?)null, false),
             },
         };
+
+        // A click racing the start must not put the buttons back on a lobby that is already closed.
+        if (rosterChanged && lobby.Status == TriviaLobbyStatus.Open)
+        {
+            await args.Interaction.CreateResponseAsync(
+                DiscordInteractionResponseType.UpdateMessage,
+                new DiscordInteractionResponseBuilder()
+                    .AddEmbed(TriviaLobbyView.Embed(lobby, trivia.Title ?? "", timeouts.General, trivia.Loc))
+                    .AddActionRowComponent(TriviaLobbyView.Buttons(trivia.Loc)));
+            return;
+        }
 
         if (error is null)
         {
@@ -230,41 +246,43 @@ public sealed class ComponentInteractionHandler(
         bool endsRound = result is TriviaAttemptResult.Correct
             || (result is TriviaAttemptResult.Wrong && round.State.IsFinished);
 
-        // Resolving the round makes the runner start posting its followups right away, so the response
-        // goes first to stay inside Discord's 3 second window.
-        try
-        {
-            // The public round message already announces who guessed, and in singleplayer also the miss.
-            if (result is TriviaAttemptResult.Correct
-                || (trivia.Players == TriviaPlayers.Singleplayer && result is TriviaAttemptResult.Wrong))
-            {
-                await args.Interaction.CreateResponseAsync(DiscordInteractionResponseType.DeferredMessageUpdate);
-            }
-            else
-            {
-                await args.Interaction.CreateResponseAsync(
-                    DiscordInteractionResponseType.ChannelMessageWithSource,
-                    new DiscordInteractionResponseBuilder().AsEphemeral().AddEmbed(embed));
-            }
-        }
-        finally
-        {
-            if (endsRound)
-            {
-                if (result is TriviaAttemptResult.Correct)
-                {
-                    round.Guesser = args.User;
-                }
-                // In multiplayer every player missed: no single loser to announce.
-                else if (trivia.Players == TriviaPlayers.Singleplayer)
-                {
-                    round.Loser = args.User;
-                    round.MissedAttempt = trivia.OptionNames.GetValueOrDefault(attempt);
-                }
+        // The public round message already announces who guessed, and in singleplayer also the miss.
+        Task response = result is TriviaAttemptResult.Correct
+            || (trivia.Players == TriviaPlayers.Singleplayer && result is TriviaAttemptResult.Wrong)
+            ? args.Interaction.CreateResponseAsync(DiscordInteractionResponseType.DeferredMessageUpdate)
+            : args.Interaction.CreateResponseAsync(
+                DiscordInteractionResponseType.ChannelMessageWithSource,
+                new DiscordInteractionResponseBuilder().AsEphemeral().AddEmbed(embed));
 
-                round.GuessTime = args.Interaction.CreationTimestamp;
-                round.Resolved = true;
-            }
+        // The runner posts its followups with the command's own token, independent from this response, so the
+        // round is resolved without waiting for the acknowledgement to come back.
+        if (endsRound)
+        {
+            ResolveRound(trivia, round, result, args, attempt);
         }
+
+        await response;
+    }
+
+    private static void ResolveRound(
+        Trivia trivia,
+        QuizRound round,
+        TriviaAttemptResult result,
+        ComponentInteractionCreatedEventArgs args,
+        string attempt)
+    {
+        if (result is TriviaAttemptResult.Correct)
+        {
+            round.Guesser = args.User;
+        }
+        // In multiplayer every player missed: no single loser to announce.
+        else if (trivia.Players == TriviaPlayers.Singleplayer)
+        {
+            round.Loser = args.User;
+            round.MissedAttempt = trivia.OptionNames.GetValueOrDefault(attempt);
+        }
+
+        round.GuessTime = args.Interaction.CreationTimestamp;
+        round.Resolve();
     }
 }

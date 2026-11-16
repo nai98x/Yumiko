@@ -42,20 +42,6 @@ public class TriviaLobbyTests
     }
 
     [Fact]
-    public void Version_ChangesOnlyWithTheRoster()
-    {
-        TriviaLobby lobby = new(Owner);
-        int initial = lobby.Version;
-
-        lobby.Join(Owner);
-        lobby.Leave(Third);
-        Assert.Equal(initial, lobby.Version);
-
-        lobby.Join(Other);
-        Assert.NotEqual(initial, lobby.Version);
-    }
-
-    [Fact]
     public void Start_OnlyTheOwner()
     {
         TriviaLobby lobby = new(Owner);

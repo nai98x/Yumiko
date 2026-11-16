@@ -17,8 +17,8 @@ namespace Yumiko.Bot.Games;
 
 /// <summary>
 /// Runs a full trivia match. The hits are not awaited with Interactivity: they arrive through the
-/// global component handler, which marks the round as hit on <see cref="TriviaState"/>; here
-/// that state is polled every 100 ms until someone hits or the time runs out.
+/// global component handler, which resolves the round on <see cref="TriviaState"/>; here the round is
+/// awaited until it is resolved, polling every 100 ms for cancellation, the hint and the timeout.
 /// </summary>
 public sealed class TriviaGameRunner(
     TriviaState triviaState,
@@ -56,6 +56,7 @@ public sealed class TriviaGameRunner(
             Players = players,
             Title = gameLabel,
             CreatedBy = ctx.User,
+            Loc = loc,
             Lobby = players == TriviaPlayers.Multiplayer ? new TriviaLobby(ctx.User.Id) : null,
         };
 
@@ -95,7 +96,10 @@ public sealed class TriviaGameRunner(
         }
     }
 
-    /// <summary>Returns false when the lobby is cancelled or times out before the owner starts it.</summary>
+    /// <summary>
+    /// Returns false when the lobby is cancelled or times out before the owner starts it. Roster changes are
+    /// redrawn by the component handler in its own response to the click, not here.
+    /// </summary>
     private async Task<bool> WaitForPlayersAsync(
         SlashCommandContext ctx,
         Trivia trivia,
@@ -104,10 +108,9 @@ public sealed class TriviaGameRunner(
         Loc loc)
     {
         DiscordMessage message = await ctx.FollowupAsync(new DiscordFollowupMessageBuilder()
-            .AddEmbed(LobbyEmbed(lobby, gameLabel, loc))
-            .AddActionRowComponent(LobbyButtons(loc)));
+            .AddEmbed(TriviaLobbyView.Embed(lobby, gameLabel, timeouts.General, loc))
+            .AddActionRowComponent(TriviaLobbyView.Buttons(loc)));
 
-        int version = lobby.Version;
         int iterations = (int)(timeouts.General * 1000 / PollingIntervalMs);
 
         for (int i = 0; i <= iterations; i++)
@@ -122,16 +125,10 @@ public sealed class TriviaGameRunner(
             if (lobby.Status == TriviaLobbyStatus.Started)
             {
                 await ctx.EditFollowupAsync(message.Id, new DiscordWebhookBuilder()
-                    .AddEmbed(LobbyEmbed(lobby, gameLabel, loc).WithTitle(loc[Keys.game_started]).WithColor(DiscordColor.Green)));
+                    .AddEmbed(TriviaLobbyView.Embed(lobby, gameLabel, timeouts.General, loc)
+                        .WithTitle(loc[Keys.game_started])
+                        .WithColor(DiscordColor.Green)));
                 return true;
-            }
-
-            if (lobby.Version != version)
-            {
-                version = lobby.Version;
-                await ctx.EditFollowupAsync(message.Id, new DiscordWebhookBuilder()
-                    .AddEmbed(LobbyEmbed(lobby, gameLabel, loc))
-                    .AddActionRowComponent(LobbyButtons(loc)));
             }
 
             await Task.Delay(PollingIntervalMs).WaitingForUser();
@@ -145,24 +142,6 @@ public sealed class TriviaGameRunner(
         await CloseLobbyAsync(ctx, message, loc[Keys.lobby_timed_out], DiscordColor.Red);
         return false;
     }
-
-    private DiscordEmbedBuilder LobbyEmbed(TriviaLobby lobby, string gameLabel, Loc loc) =>
-        new DiscordEmbedBuilder
-        {
-            Title = loc[Keys.trivia_lobby],
-            Description = $"{loc[Keys.guess_the]} {gameLabel}\n\n" +
-                loc.Format(Keys.trivia_lobby_desc, $"<@{lobby.OwnerId}>", timeouts.General),
-            Color = YumikoColors.Primary,
-        }
-        .AddField(loc[Keys.players], string.Join("\n", lobby.Players.Select(id => $"<@{id}>")).NormalizeField());
-
-    private static DiscordButtonComponent[] LobbyButtons(Loc loc) =>
-    [
-        new(DiscordButtonStyle.Primary, $"{TriviaCustomIds.JoinPrefix}{Guid.NewGuid()}", loc[Keys.join]),
-        new(DiscordButtonStyle.Secondary, $"{TriviaCustomIds.LeavePrefix}{Guid.NewGuid()}", loc[Keys.leave]),
-        new(DiscordButtonStyle.Success, $"{TriviaCustomIds.StartPrefix}{Guid.NewGuid()}", loc[Keys.start_game]),
-        new(DiscordButtonStyle.Danger, $"{TriviaCustomIds.CancelPrefix}{Guid.NewGuid()}", loc[Keys.finish_game]),
-    ];
 
     private static async Task CloseLobbyAsync(SlashCommandContext ctx, DiscordMessage message, string title, DiscordColor color) =>
         await ctx.EditFollowupAsync(message.Id, new DiscordWebhookBuilder().AddEmbed(new DiscordEmbedBuilder
@@ -223,21 +202,24 @@ public sealed class TriviaGameRunner(
         DiscordMessage message = await ctx.FollowupAsync(
             WithRoundButtons(new DiscordFollowupMessageBuilder(), buttons, finish).AddEmbed(embed));
 
-        trivia.CurrentRound = new QuizRound
+        QuizRound quizRound = new()
         {
             State = new TriviaRoundState(choices.Select(c => c.Id), choices[0].Id, trivia.Lobby?.Players ?? [ctx.User.Id]),
         };
 
+        trivia.CurrentRound = quizRound;
+
         Func<Task>? showHint = correct.Hint is null
             ? null
-            : async () =>
+            : async () => await ctx.FollowupAsync(new DiscordFollowupMessageBuilder().AddEmbed(new DiscordEmbedBuilder
             {
-                embed.AddField(loc[Keys.hint], correct.Hint);
-                await ctx.EditFollowupAsync(message.Id, WithRoundButtons(new DiscordWebhookBuilder(), buttons, finish).AddEmbed(embed));
-            };
+                Title = loc[Keys.hint],
+                Description = correct.Hint,
+                Color = DiscordColor.Gold,
+            }));
 
         string reveal = correct.Description.NormalizeDescription();
-        RoundResult result = await WaitForAnswerAsync(ctx, message, reveal, participants, showHint, loc);
+        RoundResult result = await WaitForAnswerAsync(ctx, message, quizRound, reveal, participants, showHint, loc);
 
         if (result is RoundResult.Guessed or RoundResult.NotGuessed)
         {
@@ -273,6 +255,7 @@ public sealed class TriviaGameRunner(
     private async Task<RoundResult> WaitForAnswerAsync(
         SlashCommandContext ctx,
         DiscordMessage message,
+        QuizRound round,
         string reveal,
         List<GameUser> participants,
         Func<Task>? showHint,
@@ -352,7 +335,7 @@ public sealed class TriviaGameRunner(
                 await ShowHintAsync(ctx, showHint);
             }
 
-            await Task.Delay(PollingIntervalMs).WaitingForUser();
+            await Task.WhenAny(round.Resolution, Task.Delay(PollingIntervalMs)).WaitingForUser();
         }
 
         await ctx.FollowupAsync(new DiscordFollowupMessageBuilder().AddEmbed(new DiscordEmbedBuilder
@@ -395,14 +378,6 @@ public sealed class TriviaGameRunner(
             }
 
             header += "\n";
-
-            await quizLeaderboard.AddResultAsync(
-                ctx.Guild!.Id,
-                entry.Participant.UserId,
-                settings.Gamemode,
-                settings.Difficulty,
-                entry.Score,
-                rounds);
         }
 
         header += $"\n{Formatter.Bold($"{loc[Keys.total]} ({total}/{rounds})")}";
@@ -414,6 +389,17 @@ public sealed class TriviaGameRunner(
             Color = YumikoColors.Primary,
             Footer = new DiscordEmbedBuilder.EmbedFooter { Text = loc[Keys.see_stats] },
         }));
+
+        foreach (TriviaRank<GameUser> entry in ranking)
+        {
+            await quizLeaderboard.AddResultAsync(
+                ctx.Guild!.Id,
+                entry.Participant.UserId,
+                settings.Gamemode,
+                settings.Difficulty,
+                entry.Score,
+                rounds);
+        }
 
         if (await topgg.GetVoteReminderAsync(ctx.Client, ctx.User.Id, loc) is { } reminder)
         {
