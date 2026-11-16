@@ -31,6 +31,44 @@ public class ImageHelperTests
         Assert.Equal(SKColors.Blue, bmp.GetPixel(400, 187));
     }
 
+    // JPEG is lossy, so solid colors come back only approximately.
+    private static void AssertCloseTo(SKColor expected, SKColor actual)
+    {
+        Assert.InRange(actual.Red, Math.Max(0, expected.Red - 16), Math.Min(255, expected.Red + 16));
+        Assert.InRange(actual.Green, Math.Max(0, expected.Green - 16), Math.Min(255, expected.Green + 16));
+        Assert.InRange(actual.Blue, Math.Max(0, expected.Blue - 16), Math.Min(255, expected.Blue + 16));
+    }
+
+    [Fact]
+    public void MergeWithOverlayAsJpeg_TransparentOverlayShowsEachImageOnItsHalf()
+    {
+        byte[] red = SolidPng(100, 100, SKColors.Red);
+        byte[] blue = SolidPng(100, 100, SKColors.Blue);
+        byte[] transparent = SolidPng(100, 100, SKColors.Transparent);
+
+        byte[] result = ImageHelper.MergeWithOverlayAsJpeg(red, blue, transparent, 500, 375, 90);
+
+        using SKBitmap bmp = Decode(result);
+        Assert.Equal(500, bmp.Width);
+        Assert.Equal(375, bmp.Height);
+        AssertCloseTo(SKColors.Red, bmp.GetPixel(100, 187));
+        AssertCloseTo(SKColors.Blue, bmp.GetPixel(400, 187));
+    }
+
+    [Fact]
+    public void MergeWithOverlayAsJpeg_OverlayGoesOnTop()
+    {
+        byte[] red = SolidPng(100, 100, SKColors.Red);
+        byte[] blue = SolidPng(100, 100, SKColors.Blue);
+        byte[] green = SolidPng(100, 100, SKColors.Lime);
+
+        byte[] result = ImageHelper.MergeWithOverlayAsJpeg(red, blue, green, 200, 200, 90);
+
+        using SKBitmap bmp = Decode(result);
+        AssertCloseTo(SKColors.Lime, bmp.GetPixel(50, 100));
+        AssertCloseTo(SKColors.Lime, bmp.GetPixel(150, 100));
+    }
+
     [Fact]
     public void OverlapImage_PutsTheSecondImageOnTop()
     {

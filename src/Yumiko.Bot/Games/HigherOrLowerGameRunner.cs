@@ -32,6 +32,11 @@ public sealed class HigherOrLowerGameRunner(
     private const string RejectCustomId = "hol-duo-reject";
     private const int ImageWidth = 500;
     private const int ImageHeight = 375;
+    private const int ImageQuality = 90;
+    private const string ImageFileName = "image.jpg";
+
+    private static readonly Lazy<byte[]> Frame =
+        new(() => File.ReadAllBytes(Path.Join(AppContext.BaseDirectory, "Images", "frame-hol.png")));
 
     private static readonly TimeSpan AnswerTimeout = TimeSpan.FromSeconds(15);
 
@@ -49,11 +54,14 @@ public sealed class HigherOrLowerGameRunner(
         DiscordEmbed? previousEmbed = null;
         int score = 0;
 
-        while (HigherOrLower.PickPair(list, gamemode, gamesSettings.HigherOrLowerMinScoreDifference) is { } pair)
-        {
-            (Anime first, Anime second) = pair;
+        PreparedRound? next = PrepareRound(list, gamemode);
 
-            DiscordMessage message = await ctx.FollowupAsync(await BuildRoundAsync(first, second, gamemode, previousEmbed, null, loc));
+        while (next is { } round)
+        {
+            (Anime first, Anime second, Task<byte[]?> image) = round;
+
+            DiscordMessage message = await ctx.FollowupAsync(BuildRound(first, second, await image, gamemode, previousEmbed, null, loc));
+            next = PrepareRound(list, gamemode);
 
             InteractivityResult<ComponentInteractionCreatedEventArgs> answer =
                 await interactivity.WaitForButtonAsync(message, ctx.User, AnswerTimeout).WaitingForUser();
@@ -102,10 +110,7 @@ public sealed class HigherOrLowerGameRunner(
                 Footer = Footer(ctx.User, elapsed, loc),
             };
 
-            list.Remove(first);
-            list.Remove(second);
-
-            if (!HigherOrLower.HasPair(list, gamemode, gamesSettings.HigherOrLowerMinScoreDifference) || clock.Elapsed >= MaxDuration)
+            if (next is null || clock.Elapsed >= MaxDuration)
             {
                 await ctx.FollowupAsync(new DiscordFollowupMessageBuilder()
                     .AddEmbed(new DiscordEmbedBuilder { Title = loc[Keys.victory], Color = DiscordColor.Green }));
@@ -147,12 +152,15 @@ public sealed class HigherOrLowerGameRunner(
         List<Anime> list = [.. mediaCache.Media.Take(gamesSettings.HigherOrLowerPoolSize)];
         DiscordEmbed? previousEmbed = null;
 
-        while (HigherOrLower.PickPair(list, gamemode, gamesSettings.HigherOrLowerMinScoreDifference) is { } pair)
+        PreparedRound? next = PrepareRound(list, gamemode);
+
+        while (next is { } round)
         {
-            (Anime first, Anime second) = pair;
+            (Anime first, Anime second, Task<byte[]?> image) = round;
             DiscordUser current = players[state.CurrentPlayer];
 
-            DiscordMessage message = await ctx.FollowupAsync(await BuildRoundAsync(first, second, gamemode, previousEmbed, current, loc));
+            DiscordMessage message = await ctx.FollowupAsync(BuildRound(first, second, await image, gamemode, previousEmbed, current, loc));
+            next = PrepareRound(list, gamemode);
 
             InteractivityResult<ComponentInteractionCreatedEventArgs> answer = await interactivity.WaitForButtonAsync(
                 message,
@@ -205,10 +213,7 @@ public sealed class HigherOrLowerGameRunner(
                 Footer = Footer(current, elapsed, loc),
             };
 
-            list.Remove(first);
-            list.Remove(second);
-
-            if (!HigherOrLower.HasPair(list, gamemode, gamesSettings.HigherOrLowerMinScoreDifference) || clock.Elapsed >= MaxDuration)
+            if (next is null || clock.Elapsed >= MaxDuration)
             {
                 await ctx.FollowupAsync(new DiscordFollowupMessageBuilder()
                     .AddEmbed(new DiscordEmbedBuilder { Title = loc[Keys.victory], Color = DiscordColor.Green }));
@@ -321,9 +326,27 @@ public sealed class HigherOrLowerGameRunner(
         return embed;
     }
 
-    private async Task<DiscordFollowupMessageBuilder> BuildRoundAsync(
+    /// <summary>
+    /// Picks the next pair and starts building its image right away, so it is ready by the time the current
+    /// round is answered instead of making the player wait for two downloads after every click.
+    /// </summary>
+    private PreparedRound? PrepareRound(List<Anime> list, GamemodeHoL gamemode)
+    {
+        if (HigherOrLower.PickPair(list, gamemode, gamesSettings.HigherOrLowerMinScoreDifference) is not { } pair)
+        {
+            return null;
+        }
+
+        list.Remove(pair.First);
+        list.Remove(pair.Second);
+
+        return new PreparedRound(pair.First, pair.Second, BuildImageAsync(pair.First, pair.Second));
+    }
+
+    private static DiscordFollowupMessageBuilder BuildRound(
         Anime first,
         Anime second,
+        byte[]? image,
         GamemodeHoL gamemode,
         DiscordEmbed? previousEmbed,
         DiscordUser? turnOf,
@@ -335,9 +358,9 @@ public sealed class HigherOrLowerGameRunner(
                 new DiscordButtonComponent(DiscordButtonStyle.Primary, $"{second.Id}", second.TitleRomaji.NormalizeButton()),
                 new DiscordButtonComponent(DiscordButtonStyle.Danger, CancelCustomId, loc[Keys.finish_game]));
 
-        if (await BuildImageAsync(first, second) is { } image)
+        if (image is not null)
         {
-            builder.AddFile("image.png", image.ToMemoryStream());
+            builder.AddFile(ImageFileName, image.ToMemoryStream());
         }
 
         if (previousEmbed is not null)
@@ -350,7 +373,7 @@ public sealed class HigherOrLowerGameRunner(
             Title = loc[gamemode == GamemodeHoL.Score ? Keys.which_one_has_better_score : Keys.which_one_is_more_popular],
             Description = turnOf is null ? null : loc.Format(Keys.player_turn, turnOf.Mention),
             Color = YumikoColors.Primary,
-            ImageUrl = "attachment://image.png",
+            ImageUrl = image is null ? null : $"attachment://{ImageFileName}",
         });
     }
 
@@ -362,13 +385,10 @@ public sealed class HigherOrLowerGameRunner(
         }
 
         HttpClient client = httpClientFactory.CreateClient();
-        byte[] bytes1 = await client.GetByteArrayAsync(first.Image);
-        byte[] bytes2 = await client.GetByteArrayAsync(second.Image);
+        Task<byte[]> left = client.GetByteArrayAsync(first.Image);
+        Task<byte[]> right = client.GetByteArrayAsync(second.Image);
 
-        byte[] merged = ImageHelper.MergeImage(bytes1, bytes2, ImageWidth, ImageHeight);
-        byte[] frame = await File.ReadAllBytesAsync(Path.Join(AppContext.BaseDirectory, "Images", "frame-hol.png"));
-
-        return ImageHelper.OverlapImage(merged, frame, ImageWidth, ImageHeight);
+        return ImageHelper.MergeWithOverlayAsJpeg(await left, await right, Frame.Value, ImageWidth, ImageHeight, ImageQuality);
     }
 
     private static string Comparison(Anime selected, Anime other, GamemodeHoL gamemode, bool isCorrect, Loc loc)
@@ -400,4 +420,6 @@ public sealed class HigherOrLowerGameRunner(
 
     private static string DisplayNameOf(DiscordUser user) =>
         (user as DiscordMember)?.DisplayName ?? user.GlobalName ?? user.Username;
+
+    private readonly record struct PreparedRound(Anime First, Anime Second, Task<byte[]?> Image);
 }

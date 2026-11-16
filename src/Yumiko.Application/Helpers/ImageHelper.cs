@@ -44,6 +44,29 @@ public static class ImageHelper
     }
 
     /// <summary>
+    /// Places two images side by side on an x*y canvas with <paramref name="overlay"/> on top, as an opaque JPEG.
+    /// Both images cover the whole canvas, so the result needs no transparency.
+    /// </summary>
+    public static byte[] MergeWithOverlayAsJpeg(byte[] left, byte[] right, byte[] overlay, int x, int y, int quality)
+    {
+        using SKImage img1 = SKImage.FromEncodedData(left);
+        using SKImage img2 = SKImage.FromEncodedData(right);
+        using SKImage top = SKImage.FromEncodedData(overlay);
+
+        using SKSurface surface = SKSurface.Create(new SKImageInfo(x, y));
+        SKCanvas canvas = surface.Canvas;
+        canvas.Clear(SKColors.Black);
+
+        canvas.DrawImage(img1, new SKRect(0, 0, x / 2f, y), Sampling);
+        canvas.DrawImage(img2, new SKRect(x / 2f, 0, x, y), Sampling);
+        canvas.DrawImage(top, new SKRect(0, 0, x, y), Sampling);
+
+        using SKImage snapshot = surface.Snapshot();
+        using SKData data = snapshot.Encode(SKEncodedImageFormat.Jpeg, quality);
+        return data.ToArray();
+    }
+
+    /// <summary>
     /// Draws <paramref name="image"/> (resized to 500x500) inside <paramref name="templateImage"/> at
     /// position (x, y). Uses DstAtop composition so the image only shows through the transparent gaps of the
     /// template, keeping it behind the frame.
