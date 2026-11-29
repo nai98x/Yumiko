@@ -55,6 +55,9 @@ public sealed class MediaCacheRefresher(
                 GameMediaPage page = await anilistClient.GetGameMediaPageAsync(query, pageNumber, cancellationToken);
                 pages.Add(page.Media);
                 count += page.Media.Count;
+                logger.LogDebug(
+                    "AniList media cache: page {Page}/{LastPage} loaded, {Count} entries so far",
+                    pageNumber, gamesSettings.MediaCachePageTo, count);
 
                 if (!page.HasNextPage)
                 {
