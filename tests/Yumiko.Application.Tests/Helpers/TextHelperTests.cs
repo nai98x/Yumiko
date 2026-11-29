@@ -103,4 +103,20 @@ public class TextHelperTests
     {
         Assert.Equal(string.Empty, TextHelper.UppercaseFirst(null));
     }
+
+    [Theory]
+    [InlineData("nubes dispersas", "Nubes dispersas")]
+    [InlineData("miércoles", "Miércoles")]
+    [InlineData("light rain", "Light rain")]
+    [InlineData("a", "A")]
+    public void CapitalizeFirst_OnlyTouchesTheFirstLetter(string entry, string expected)
+    {
+        Assert.Equal(expected, entry.CapitalizeFirst());
+    }
+
+    [Fact]
+    public void CapitalizeFirst_NullReturnsEmpty()
+    {
+        Assert.Equal(string.Empty, TextHelper.CapitalizeFirst(null));
+    }
 }

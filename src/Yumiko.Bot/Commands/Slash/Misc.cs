@@ -8,6 +8,7 @@ using DSharpPlus.Commands.Processors.SlashCommands;
 using DSharpPlus.Commands.Processors.SlashCommands.ArgumentModifiers;
 using DSharpPlus.Commands.Processors.SlashCommands.Localization;
 using DSharpPlus.Entities;
+using Yumiko.Application.Forecast;
 using Yumiko.Application.Helpers;
 using Yumiko.Bot.Commands.Framework;
 using Yumiko.Bot.Commands.Framework.Attributes;
@@ -30,7 +31,8 @@ public sealed class Misc(
     IWeatherClient weatherClient,
     IAnimalImageClient animalImageClient,
     BotConfiguration config,
-    TopggService topgg)
+    TopggService topgg,
+    WeatherSettings weatherSettings)
 {
     private static readonly DiscordPermission[] InvitationPermissions =
     [
@@ -77,7 +79,12 @@ public sealed class Misc(
 
         await ctx.DeferResponseAsync();
 
-        Weather? weather = await weatherClient.GetWeatherAsync(city, country, loc.IsSpanish ? "es" : "en");
+        string language = loc.IsSpanish ? "es" : "en";
+        Task<Weather?> weatherTask = weatherClient.GetWeatherAsync(city, country, language);
+        Task<WeatherForecast?> forecastTask = weatherClient.GetForecastAsync(city, country, language);
+        await Task.WhenAll(weatherTask, forecastTask);
+
+        Weather? weather = await weatherTask;
 
         if (weather is null)
         {
@@ -85,32 +92,95 @@ public sealed class Misc(
             return;
         }
 
+        long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        WeatherForecast? forecast = await forecastTask;
+        IReadOnlyList<ForecastEntry> upcoming = forecast is null
+            ? []
+            : UpcomingForecast.Next(forecast, now, weatherSettings.UpcomingSteps);
+        IReadOnlyList<DailyForecast> days = forecast is null
+            ? []
+            : DailyForecastAggregator.Aggregate(forecast, weatherSettings.ForecastDays, weatherSettings.ForecastMinEntriesPerDay);
+
+        await ctx.EditResponseAsync(new DiscordWebhookBuilder()
+            .EnableV2Components()
+            .AddContainerComponent(new DiscordContainerComponent(WeatherComponents(weather, upcoming, days, now, loc), color: YumikoColors.Primary)));
+    }
+
+    private static List<DiscordComponent> WeatherComponents(
+        Weather weather,
+        IReadOnlyList<ForecastEntry> upcoming,
+        IReadOnlyList<DailyForecast> days,
+        long now,
+        Loc loc)
+    {
         // The weather values go unlocalized: they are units, not text.
         CultureInfo ic = CultureInfo.InvariantCulture;
 
-        DiscordEmbedBuilder embed = new DiscordEmbedBuilder
-        {
-            Title = $"{loc[Keys.weather_in]} {weather.CityName}",
-            Url = $"https://openweathermap.org/city/{weather.CityId}",
-            Color = YumikoColors.Primary,
-            Footer = new DiscordEmbedBuilder.EmbedFooter
-            {
-                Text = $"{loc[Keys.retrieved_from]} openweathermap.org",
-                IconUrl = "https://openweathermap.org/img/w/03d.png",
-            },
-        }
-        .AddField($":cloud: {loc[Keys.weather]}", weather.Description.UppercaseFirst(), true)
-        .AddField($":sweat: {loc[Keys.humidity]}", $"{weather.Humidity.ToString(ic)}%", true)
-        .AddField($":ocean: {loc[Keys.pressure]}", $"{weather.Pressure.ToString(ic)} hPa", true)
-        .AddField($":dash: {loc[Keys.wind_speed]}", $"{weather.WindSpeed.ToString(ic)} m/s", true)
-        .AddField($":thermometer: {loc[Keys.temperature]}", $"{weather.Temperature.ToString(ic)} °C", true)
-        .AddField($":thermometer_face: {loc[Keys.feels_like]}", $"{weather.FeelsLike.ToString(ic)} °C", true)
-        .AddField($":high_brightness: {loc[Keys.min_max_temperature]}", $"{weather.TemperatureMin.ToString(ic)} °C - {weather.TemperatureMax.ToString(ic)} °C", true)
-        .AddField($":sunrise_over_mountains: {loc[Keys.sunrise]}", $"<t:{weather.Sunrise}:t>", true)
-        .AddField($":city_sunset: {loc[Keys.sunset]}", $"<t:{weather.Sunset}:t>", true);
+        string? flag = EmojiHelper.CountryFlag(weather.CountryCode);
 
-        await ctx.EditResponseAsync(embed);
+        string header =
+            $"## {loc[Keys.weather_in]} {weather.CityName}{(flag is null ? string.Empty : $" {flag}")}\n" +
+            $"{WeatherEmoji.FromIcon(weather.Icon)} {weather.Description.CapitalizeFirst()}\n" +
+            $"### {weather.Temperature.ToString("0.#", ic)} °C\n" +
+            $"-# {loc[Keys.feels_like]}: {weather.FeelsLike.ToString("0.#", ic)} °C";
+
+        string details =
+            $"🌡️ **{loc[Keys.min_max_temperature]}:** {weather.TemperatureMin.ToString("0.#", ic)} °C - {weather.TemperatureMax.ToString("0.#", ic)} °C\n" +
+            $"💧 **{loc[Keys.humidity]}:** {weather.Humidity.ToString(ic)}%\n" +
+            $"🌊 **{loc[Keys.pressure]}:** {weather.Pressure.ToString(ic)} hPa\n" +
+            $"💨 **{loc[Keys.wind_speed]}:** {weather.WindSpeed.ToString(ic)} m/s\n" +
+            $"🌅 **{loc[Keys.sunrise]}:** {LocalClock(weather.Sunrise, weather.TimezoneOffset)}  ·  " +
+            $"🌇 **{loc[Keys.sunset]}:** {LocalClock(weather.Sunset, weather.TimezoneOffset)}";
+
+        List<DiscordComponent> components =
+        [
+            weather.Icon is null
+                ? new DiscordTextDisplayComponent(header)
+                : new DiscordSectionComponent(header, new DiscordThumbnailComponent($"https://openweathermap.org/img/wn/{weather.Icon}@2x.png")),
+            new DiscordSeparatorComponent(divider: true, spacing: DiscordSeparatorSpacing.Small),
+            new DiscordTextDisplayComponent(details),
+        ];
+
+        if (upcoming.Count > 0)
+        {
+            string steps = string.Join("  ·  ", upcoming.Select(step =>
+                $"`{LocalClock(step.Timestamp, weather.TimezoneOffset)}` {WeatherEmoji.FromIcon(step.Icon)} {Math.Round(step.Temperature).ToString(ic)}°"));
+
+            components.Add(new DiscordSeparatorComponent(divider: true, spacing: DiscordSeparatorSpacing.Small));
+            components.Add(new DiscordTextDisplayComponent($"### {loc[Keys.upcoming_hours]}\n{steps}"));
+        }
+
+        if (days.Count > 0)
+        {
+            DateOnly today = DailyForecastAggregator.LocalDate(now, weather.TimezoneOffset);
+
+            List<string> labels = days.Select(day => DayLabel(day.Date, today, loc)).ToList();
+            int labelWidth = labels.Max(label => label.Length);
+
+            IEnumerable<string> lines = days.Select((day, i) =>
+                $"`{labels[i].PadRight(labelWidth)}` {WeatherEmoji.FromIcon(day.Icon)} " +
+                $"**{Math.Round(day.TemperatureMax).ToString(ic)}°** / {Math.Round(day.TemperatureMin).ToString(ic)}°  ·  " +
+                $"☔ {Math.Round(day.PrecipitationProbability * 100).ToString(ic)}%  ·  {day.Description.CapitalizeFirst()}");
+
+            components.Add(new DiscordSeparatorComponent(divider: true, spacing: DiscordSeparatorSpacing.Small));
+            components.Add(new DiscordTextDisplayComponent($"### {loc[Keys.forecast]}\n{string.Join('\n', lines)}"));
+        }
+
+        components.Add(new DiscordSeparatorComponent(divider: true, spacing: DiscordSeparatorSpacing.Small));
+        components.Add(new DiscordActionRowComponent(
+            [new DiscordLinkButtonComponent($"https://openweathermap.org/city/{weather.CityId}", loc.Format(Keys.view_on, "OpenWeather"))]));
+
+        return components;
     }
+
+    // Sunrise, sunset and days go in the time zone of the location, not in the reader's one.
+    private static string LocalClock(long unixSeconds, int timezoneOffset) =>
+        DailyForecastAggregator.LocalTime(unixSeconds, timezoneOffset).ToString("HH:mm", CultureInfo.InvariantCulture);
+
+    private static string DayLabel(DateOnly date, DateOnly today, Loc loc) =>
+        date == today
+            ? loc[Keys.today]
+            : $"{loc.Culture.DateTimeFormat.GetDayName(date.DayOfWeek).CapitalizeFirst()} {date.Day.ToString("00", CultureInfo.InvariantCulture)}";
 
     [Command("cat")]
     [Description("Random kitten")]

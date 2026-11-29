@@ -42,6 +42,12 @@ public static partial class TextHelper
         return NonAlphanumeric().Replace(str, " ").Trim();
     }
 
+    /// <summary>Only the first letter in upper case; the rest is left as it comes.</summary>
+    public static string CapitalizeFirst(this string? s) =>
+        string.IsNullOrEmpty(s)
+            ? string.Empty
+            : char.ToUpperInvariant(s[0]) + s[1..];
+
     /// <summary>Title case over the whole text lowercased beforehand.</summary>
     public static string UppercaseFirst(this string? s) =>
         string.IsNullOrEmpty(s)

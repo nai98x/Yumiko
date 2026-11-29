@@ -1,3 +1,4 @@
+using DSharpPlus.Net.Gateway;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -27,6 +28,7 @@ public static class Program
             .MinimumLevel.Override("System.Net.Http.HttpClient", LogEventLevel.Warning)
             .Enrich.WithProcessId()
             .Enrich.FromLogContext()
+            .Filter.ByExcluding(IsRequestedGatewayClose)
             .WriteTo.Console(
                 theme: SystemConsoleTheme.Colored,
                 outputTemplate: "[{Timestamp:HH:mm:ss}] [{ProcessId}] [{Level:u3}]: {Message:lj}{NewLine}{Exception}")
@@ -56,6 +58,13 @@ public static class Program
             await Log.CloseAndFlushAsync();
         }
     }
+
+    // DSharpPlus logs the end of the gateway as an Error even when the bot itself requested it on shutdown (every deploy).
+    private static bool IsRequestedGatewayClose(LogEvent logEvent) =>
+        logEvent.Properties.TryGetValue("SourceContext", out LogEventPropertyValue? source)
+        && source is ScalarValue { Value: "DSharpPlus.Clients.IShardOrchestrator" }
+        && logEvent.Properties.TryGetValue("reason", out LogEventPropertyValue? reason)
+        && reason is ScalarValue { Value: GatewayDisconnectReason.UserRequested };
 
     private static IHost CreateHost(string[] args)
     {

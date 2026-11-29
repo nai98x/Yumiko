@@ -41,7 +41,7 @@ Clean Architecture, four projects under `src/`. Dependencies flow
 
 ```
 src/Yumiko.Model/
-  Entities/            Anilist/, Games/, AnimeThemes/, Weather, Poll, Country...
+  Entities/            Anilist/, Games/, AnimeThemes/, Weather, WeatherForecast, Poll, Country...
   Enum/                Difficulty, Gamemode, GamemodeHoL, MediaType...
   Exceptions/          AnilistApiException and derived, TraceMoeQuotaException
   Interfaces/          IAnilistClient, IWeatherClient, ITopggClient... + Repositories/
@@ -52,6 +52,7 @@ src/Yumiko.Application/
                        TriviaScoring, TriviaRound, TriviaRoundState, LeaderboardRanking,
                        MediaPoolBuilder, GameNaming
   Fun/                 LoveMeter
+  Forecast/            DailyForecastAggregator, UpcomingForecast, WeatherEmoji
   Helpers/             TextHelper, ImageHelper (SkiaSharp), EmojiHelper, RandomHelper
   Backups/             BackupState
 

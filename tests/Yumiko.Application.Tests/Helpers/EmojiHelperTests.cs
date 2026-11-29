@@ -41,4 +41,25 @@ public class EmojiHelperTests
         Assert.Equal("https://cdn.discordapp.com/emojis/850000000000000000.gif", animated.Url);
         Assert.Equal(2021, estatico.CreationTimestamp.Year);
     }
+
+    [Theory]
+    [InlineData("UY", "🇺🇾")]
+    [InlineData("ar", "🇦🇷")]
+    [InlineData("Jp", "🇯🇵")]
+    public void CountryFlag_BuildsTheFlagFromTheCode(string code, string expected)
+    {
+        Assert.Equal(expected, EmojiHelper.CountryFlag(code));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("U")]
+    [InlineData("URY")]
+    [InlineData("1A")]
+    [InlineData("ÑA")]
+    public void CountryFlag_InvalidCodeReturnsNull(string? code)
+    {
+        Assert.Null(EmojiHelper.CountryFlag(code));
+    }
 }

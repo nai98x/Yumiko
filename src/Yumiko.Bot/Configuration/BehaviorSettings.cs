@@ -105,6 +105,23 @@ public sealed record GamesSettings(
     }
 }
 
+/// <summary>Daily forecast of <c>/weather</c>.</summary>
+/// <param name="ForecastMinEntriesPerDay">
+/// 3-hour steps a day needs to be shown; the forecast window cuts the first and last day short.
+/// </param>
+/// <param name="UpcomingSteps">3-hour steps shown in the upcoming hours section.</param>
+public sealed record WeatherSettings(int ForecastDays, int ForecastMinEntriesPerDay, int UpcomingSteps)
+{
+    public static WeatherSettings FromConfiguration(IConfiguration configuration)
+    {
+        IConfigurationSection section = configuration.GetSection("Weather");
+        return new WeatherSettings(
+            section.GetValue<int?>("ForecastDays") ?? 5,
+            section.GetValue<int?>("ForecastMinEntriesPerDay") ?? 4,
+            section.GetValue<int?>("UpcomingSteps") ?? 5);
+    }
+}
+
 /// <summary>Where the backup script leaves the mark of its last successful run.</summary>
 /// <remarks>
 /// The path is not in appsettings.json (public repo, and it carries the server user name): it comes
@@ -139,6 +156,7 @@ public static class BehaviorSettingsExtensions
         services.AddSingleton(TopggSettings.FromConfiguration(configuration));
         services.AddSingleton(GatewaySettings.FromConfiguration(configuration));
         services.AddSingleton(GamesSettings.FromConfiguration(configuration));
+        services.AddSingleton(WeatherSettings.FromConfiguration(configuration));
         services.AddSingleton(BackupsSettings.FromConfiguration(configuration));
         return services;
     }

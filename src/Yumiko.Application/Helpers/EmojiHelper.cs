@@ -36,6 +36,19 @@ public static partial class EmojiHelper
         return new CustomEmoji(match.Groups[1].Value, id, text.StartsWith("<a:", StringComparison.Ordinal));
     }
 
+    /// <summary>Flag of an ISO 3166-1 alpha-2 code, built from its two regional indicator symbols.</summary>
+    /// <returns><c>null</c> if the code is not two ASCII letters.</returns>
+    public static string? CountryFlag(string? countryCode)
+    {
+        if (countryCode is not { Length: 2 } || !char.IsAsciiLetter(countryCode[0]) || !char.IsAsciiLetter(countryCode[1]))
+        {
+            return null;
+        }
+
+        const int regionalIndicatorA = 0x1F1E6;
+        return string.Concat(countryCode.ToUpperInvariant().Select(c => char.ConvertFromUtf32(regionalIndicatorA + (c - 'A'))));
+    }
+
     [GeneratedRegex(@"^<?a?:?([a-zA-Z0-9_]+):([0-9]+)>?$")]
     private static partial Regex CustomEmojiRegex();
 }

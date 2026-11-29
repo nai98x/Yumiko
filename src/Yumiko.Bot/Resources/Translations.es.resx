@@ -1029,6 +1029,18 @@ Su nuevo record es: **{2}**</value>
   <data name="ping.description" xml:space="preserve">
     <value>Muestra el ping de Yumiko</value>
   </data>
+  <data name="forecast" xml:space="preserve">
+    <value>Pronóstico</value>
+  </data>
+  <data name="today" xml:space="preserve">
+    <value>Hoy</value>
+  </data>
+  <data name="view_on" xml:space="preserve">
+    <value>Ver en {0}</value>
+  </data>
+  <data name="upcoming_hours" xml:space="preserve">
+    <value>Próximas horas</value>
+  </data>
   <data name="min_max_temperature" xml:space="preserve">
     <value>Temperatura mín - máx</value>
   </data>

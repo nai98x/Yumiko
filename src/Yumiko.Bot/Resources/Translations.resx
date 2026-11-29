@@ -1029,6 +1029,18 @@ Your new record is: **{2}**</value>
   <data name="ping.description" xml:space="preserve">
     <value>Shows Yumiko's ping</value>
   </data>
+  <data name="forecast" xml:space="preserve">
+    <value>Forecast</value>
+  </data>
+  <data name="today" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="view_on" xml:space="preserve">
+    <value>View on {0}</value>
+  </data>
+  <data name="upcoming_hours" xml:space="preserve">
+    <value>Next hours</value>
+  </data>
   <data name="min_max_temperature" xml:space="preserve">
     <value>Min - Max temperature</value>
   </data>

@@ -157,6 +157,8 @@ public static class Keys
 
     public const string finish_game = "finish_game";
 
+    public const string forecast = "forecast";
+
     public const string format = "format";
 
     public const string from = "from";
@@ -542,6 +544,8 @@ public static class Keys
 
     public const string to_vinculate_anilist_profile = "to_vinculate_anilist_profile";
 
+    public const string today = "today";
+
     public const string total = "total";
 
     public const string total_guilds = "total_guilds";
@@ -561,6 +565,8 @@ public static class Keys
     public const string unknown_error = "unknown_error";
 
     public const string unknown_error_tracemoe = "unknown_error_tracemoe";
+
+    public const string upcoming_hours = "upcoming_hours";
 
     public const string uptime = "uptime";
 
@@ -589,6 +595,8 @@ public static class Keys
     public const string victory = "victory";
 
     public const string video = "video";
+
+    public const string view_on = "view_on";
 
     public const string vote = "vote";
 
