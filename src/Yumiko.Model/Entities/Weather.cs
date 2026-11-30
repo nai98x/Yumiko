@@ -26,6 +26,9 @@ public class Weather
 
     public decimal WindSpeed { get; init; }
 
+    /// <summary>Where the wind blows from, in degrees clockwise from north.</summary>
+    public int? WindDegrees { get; init; }
+
     public long Sunrise { get; init; }
 
     public long Sunset { get; init; }

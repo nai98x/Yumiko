@@ -32,6 +32,7 @@ internal sealed class OpenWeatherClient(HttpClient http, string apiKey) : IWeath
             FeelsLike = data.Main?.FeelsLike ?? 0,
             Humidity = data.Main?.Humidity ?? 0,
             WindSpeed = data.Wind?.Speed ?? 0,
+            WindDegrees = data.Wind?.Deg,
             Sunrise = data.Sys?.Sunrise ?? 0,
             Sunset = data.Sys?.Sunset ?? 0,
             TimezoneOffset = data.Timezone,
@@ -139,6 +140,9 @@ internal sealed class WeatherWind
 {
     [JsonPropertyName("speed")]
     public decimal Speed { get; set; }
+
+    [JsonPropertyName("deg")]
+    public int? Deg { get; set; }
 }
 
 internal sealed class WeatherSys

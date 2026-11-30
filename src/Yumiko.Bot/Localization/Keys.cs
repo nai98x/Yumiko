@@ -93,6 +93,22 @@ public static class Keys
 
     public const string commands_used = "commands_used";
 
+    public const string compass_east = "compass_east";
+
+    public const string compass_north = "compass_north";
+
+    public const string compass_north_east = "compass_north_east";
+
+    public const string compass_north_west = "compass_north_west";
+
+    public const string compass_south = "compass_south";
+
+    public const string compass_south_east = "compass_south_east";
+
+    public const string compass_south_west = "compass_south_west";
+
+    public const string compass_west = "compass_west";
+
     public const string confirm = "confirm";
 
     public const string confirm_delete_profile = "confirm_delete_profile";

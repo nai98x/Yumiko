@@ -127,7 +127,7 @@ public sealed class Misc(
         string details =
             $"🌡️ **{loc[Keys.min_max_temperature]}:** {weather.TemperatureMin.ToString("0.#", ic)} °C - {weather.TemperatureMax.ToString("0.#", ic)} °C\n" +
             $"💧 **{loc[Keys.humidity]}:** {weather.Humidity.ToString(ic)}%\n" +
-            $"💨 **{loc[Keys.wind_speed]}:** {weather.WindSpeed.ToString(ic)} m/s\n" +
+            $"💨 **{loc[Keys.wind_speed]}:** {weather.WindSpeed.ToString(ic)} m/s{WindDirectionLabel(weather.WindDegrees, loc)}\n" +
             $"🌅 **{loc[Keys.sunrise]}:** {LocalClock(weather.Sunrise, weather.TimezoneOffset)}  ·  " +
             $"🌇 **{loc[Keys.sunset]}:** {LocalClock(weather.Sunset, weather.TimezoneOffset)}";
 
@@ -173,6 +173,30 @@ public sealed class Misc(
     }
 
     // Sunrise, sunset and days go in the time zone of the location, not in the reader's one.
+    private static string WindDirectionLabel(int? degrees, Loc loc)
+    {
+        if (degrees is not { } value)
+        {
+            return string.Empty;
+        }
+
+        CompassPoint point = WindDirection.FromDegrees(value);
+        string key = point switch
+        {
+            CompassPoint.North => Keys.compass_north,
+            CompassPoint.NorthEast => Keys.compass_north_east,
+            CompassPoint.East => Keys.compass_east,
+            CompassPoint.SouthEast => Keys.compass_south_east,
+            CompassPoint.South => Keys.compass_south,
+            CompassPoint.SouthWest => Keys.compass_south_west,
+            CompassPoint.West => Keys.compass_west,
+            CompassPoint.NorthWest => Keys.compass_north_west,
+            _ => throw new ArgumentOutOfRangeException(nameof(degrees), point, null),
+        };
+
+        return $" {loc[key]} {WindDirection.Arrow(point)}";
+    }
+
     private static string LocalClock(long unixSeconds, int timezoneOffset) =>
         DailyForecastAggregator.LocalTime(unixSeconds, timezoneOffset).ToString("HH:mm", CultureInfo.InvariantCulture);
 
