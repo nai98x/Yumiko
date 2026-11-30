@@ -31,7 +31,7 @@ internal sealed class OpenWeatherClient(HttpClient http, string apiKey) : IWeath
             TemperatureMax = data.Main?.TempMax ?? 0,
             FeelsLike = data.Main?.FeelsLike ?? 0,
             Humidity = data.Main?.Humidity ?? 0,
-            WindSpeed = data.Wind?.Speed ?? 0,
+            WindSpeedKmh = (data.Wind?.Speed ?? 0) * 3.6m,
             WindDegrees = data.Wind?.Deg,
             Sunrise = data.Sys?.Sunrise ?? 0,
             Sunset = data.Sys?.Sunset ?? 0,
@@ -138,6 +138,7 @@ internal sealed class WeatherMain
 
 internal sealed class WeatherWind
 {
+    /// <summary>In m/s: OpenWeatherMap has no km/h unit.</summary>
     [JsonPropertyName("speed")]
     public decimal Speed { get; set; }
 

@@ -24,7 +24,7 @@ public class Weather
 
     public int Humidity { get; init; }
 
-    public decimal WindSpeed { get; init; }
+    public decimal WindSpeedKmh { get; init; }
 
     /// <summary>Where the wind blows from, in degrees clockwise from north.</summary>
     public int? WindDegrees { get; init; }
