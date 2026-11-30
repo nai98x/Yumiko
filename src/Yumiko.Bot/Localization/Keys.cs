@@ -411,8 +411,6 @@ public static class Keys
 
     public const string poll_title_placeholder = "poll_title_placeholder";
 
-    public const string pressure = "pressure";
-
     public const string privacy_policy = "privacy_policy";
 
     public const string processing = "processing";

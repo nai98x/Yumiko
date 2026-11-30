@@ -24,8 +24,6 @@ public class Weather
 
     public int Humidity { get; init; }
 
-    public int Pressure { get; init; }
-
     public decimal WindSpeed { get; init; }
 
     public long Sunrise { get; init; }

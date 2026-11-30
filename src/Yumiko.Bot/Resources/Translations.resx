@@ -663,9 +663,6 @@ Your new record is: **{2}**</value>
   <data name="poll_title_placeholder" xml:space="preserve">
     <value>Title of the poll</value>
   </data>
-  <data name="pressure" xml:space="preserve">
-    <value>Pressure</value>
-  </data>
   <data name="privacy_policy" xml:space="preserve">
     <value>Privacy Policy</value>
   </data>

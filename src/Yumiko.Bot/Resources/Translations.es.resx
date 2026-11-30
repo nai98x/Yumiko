@@ -663,9 +663,6 @@ Su nuevo record es: **{2}**</value>
   <data name="poll_title_placeholder" xml:space="preserve">
     <value>Título de la encuesta</value>
   </data>
-  <data name="pressure" xml:space="preserve">
-    <value>Presión atmosférica</value>
-  </data>
   <data name="privacy_policy" xml:space="preserve">
     <value>Política de Privacidad</value>
   </data>

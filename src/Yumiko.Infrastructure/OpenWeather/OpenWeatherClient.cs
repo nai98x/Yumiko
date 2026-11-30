@@ -31,7 +31,6 @@ internal sealed class OpenWeatherClient(HttpClient http, string apiKey) : IWeath
             TemperatureMax = data.Main?.TempMax ?? 0,
             FeelsLike = data.Main?.FeelsLike ?? 0,
             Humidity = data.Main?.Humidity ?? 0,
-            Pressure = data.Main?.Pressure ?? 0,
             WindSpeed = data.Wind?.Speed ?? 0,
             Sunrise = data.Sys?.Sunrise ?? 0,
             Sunset = data.Sys?.Sunset ?? 0,
@@ -131,9 +130,6 @@ internal sealed class WeatherMain
 
     [JsonPropertyName("temp_max")]
     public decimal TempMax { get; set; }
-
-    [JsonPropertyName("pressure")]
-    public int Pressure { get; set; }
 
     [JsonPropertyName("humidity")]
     public int Humidity { get; set; }

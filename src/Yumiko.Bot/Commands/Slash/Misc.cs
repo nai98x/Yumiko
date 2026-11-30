@@ -127,7 +127,6 @@ public sealed class Misc(
         string details =
             $"🌡️ **{loc[Keys.min_max_temperature]}:** {weather.TemperatureMin.ToString("0.#", ic)} °C - {weather.TemperatureMax.ToString("0.#", ic)} °C\n" +
             $"💧 **{loc[Keys.humidity]}:** {weather.Humidity.ToString(ic)}%\n" +
-            $"🌊 **{loc[Keys.pressure]}:** {weather.Pressure.ToString(ic)} hPa\n" +
             $"💨 **{loc[Keys.wind_speed]}:** {weather.WindSpeed.ToString(ic)} m/s\n" +
             $"🌅 **{loc[Keys.sunrise]}:** {LocalClock(weather.Sunrise, weather.TimezoneOffset)}  ·  " +
             $"🌇 **{loc[Keys.sunset]}:** {LocalClock(weather.Sunset, weather.TimezoneOffset)}";
