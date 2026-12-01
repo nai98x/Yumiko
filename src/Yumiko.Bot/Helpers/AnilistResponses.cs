@@ -17,14 +17,14 @@ public sealed class AnilistResponses(
 {
     public async Task<DiscordWebhookBuilder> ProfileAsync(DiscordUser user, Loc loc)
     {
-        User? profile = await FindProfileAsync(user.Id);
+        AnilistUserLink? link = await anilistUsers.GetLinkAsync(user.Id);
+        User? profile = link is null ? null : await anilist.GetProfileAsync(link.AnilistId);
 
         if (profile is null)
         {
-            return new DiscordWebhookBuilder().AddEmbed(ErrorEmbed.Create(
-                loc[Keys.anilist_profile_not_found],
-                $"{loc.Format(Keys.no_anilist_profile_vinculated, user.Mention)}.\n\n" +
-                $"{loc[Keys.to_vinculate_anilist_profile]}: `/anilist setprofile`"));
+            return new DiscordWebhookBuilder().AddEmbed(link is null
+                ? ErrorEmbed.AnilistProfileNotLinked(loc, user.Mention)
+                : ErrorEmbed.AnilistProfileUnavailable(loc, user.Mention));
         }
 
         return new DiscordWebhookBuilder()
@@ -41,19 +41,13 @@ public sealed class AnilistResponses(
 
         if (link is null)
         {
-            return ErrorEmbed.Create(loc[Keys.error], loc[Keys.anilist_profile_not_found]);
+            return ErrorEmbed.AnilistProfileNotLinked(loc, user.Mention);
         }
 
         (User? profile, List<AnimeRecommendation> recommendations) = await recommendationService.GetAsync(link.AnilistId, type);
 
         return profile is null
-            ? ErrorEmbed.Unknown(loc)
+            ? ErrorEmbed.AnilistProfileUnavailable(loc, user.Mention)
             : AnilistEmbeds.Recommendations(recommendations, profile, user, type, loc);
-    }
-
-    public async Task<User?> FindProfileAsync(ulong userId)
-    {
-        AnilistUserLink? link = await anilistUsers.GetLinkAsync(userId);
-        return link is null ? null : await anilist.GetProfileAsync(link.AnilistId);
     }
 }

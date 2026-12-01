@@ -49,6 +49,30 @@ public enum MediaTypeChoice
     MANGA,
 }
 
+public enum MediaSeasonChoice
+{
+    [ChoiceDisplayName("Winter")]
+    WINTER,
+    [ChoiceDisplayName("Spring")]
+    SPRING,
+    [ChoiceDisplayName("Summer")]
+    SUMMER,
+    [ChoiceDisplayName("Fall")]
+    FALL,
+}
+
+public enum SeasonalSortChoice
+{
+    [ChoiceDisplayName("Popularity")]
+    POPULARITY_DESC,
+    [ChoiceDisplayName("Score")]
+    SCORE_DESC,
+    [ChoiceDisplayName("Trending")]
+    TRENDING_DESC,
+    [ChoiceDisplayName("Favourites")]
+    FAVOURITES_DESC,
+}
+
 public static class AnilistChoiceMapper
 {
     public static MediaUserStatus ToModel(this MediaUserStatusChoice choice) => (MediaUserStatus)(int)choice;
@@ -58,4 +82,8 @@ public static class AnilistChoiceMapper
     public static MediaTitleType ToModel(this MediaTitleTypeChoice choice) => (MediaTitleType)(int)choice;
 
     public static MediaType ToModel(this MediaTypeChoice choice) => (MediaType)(int)choice;
+
+    public static MediaSeason ToModel(this MediaSeasonChoice choice) => (MediaSeason)(int)choice;
+
+    public static MediaSort ToModel(this SeasonalSortChoice choice) => (MediaSort)(int)choice;
 }

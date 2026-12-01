@@ -25,6 +25,7 @@ public static class BotServiceExtensions
 
         services.AddSingleton<CountriesCatalog>();
         services.AddSingleton<DiscordInteractivity>();
+        services.AddSingleton<ComponentPaginator>();
         services.AddSingleton<AnithemeSelector>();
         services.AddSingleton<AnilistResponses>();
         services.AddSingleton<GenreSelector>();

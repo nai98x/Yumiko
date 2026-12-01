@@ -77,15 +77,23 @@ internal sealed class AnilistClient(AnilistGraphQLExecutor executor) : IAnilistC
 
     public async Task<User?> GetProfileAsync(int userId, CancellationToken cancellationToken = default)
     {
-        AnilistResponse<ProfileResponse> response = await executor.SendQueryAsync<ProfileResponse>(
-            new GraphQLRequest
-            {
-                Query = AnilistQueries.Profile,
-                Variables = new { code = userId },
-            },
-            cancellationToken);
+        try
+        {
+            AnilistResponse<ProfileResponse> response = await executor.SendQueryAsync<ProfileResponse>(
+                new GraphQLRequest
+                {
+                    Query = AnilistQueries.Profile,
+                    Variables = new { code = userId },
+                },
+                cancellationToken);
 
-        return response.Data?.User;
+            return response.Data?.User;
+        }
+        catch (AnilistNotFoundException)
+        {
+            // Private or deleted profile.
+            return null;
+        }
     }
 
     public async Task<User?> GetViewerAsync(string accessToken, CancellationToken cancellationToken = default)
@@ -156,15 +164,23 @@ internal sealed class AnilistClient(AnilistGraphQLExecutor executor) : IAnilistC
 
     public async Task<(User? User, MediaListCollection? Recommendations)> GetRecommendationsAsync(int userId, MediaType type, CancellationToken cancellationToken = default)
     {
-        AnilistResponse<RecommendationsResponse> response = await executor.SendQueryAsync<RecommendationsResponse>(
-            new GraphQLRequest
-            {
-                Query = AnilistQueries.Recommendations,
-                Variables = new { userId, type = System.Enum.GetName(type) },
-            },
-            cancellationToken);
+        try
+        {
+            AnilistResponse<RecommendationsResponse> response = await executor.SendQueryAsync<RecommendationsResponse>(
+                new GraphQLRequest
+                {
+                    Query = AnilistQueries.Recommendations,
+                    Variables = new { userId, type = System.Enum.GetName(type) },
+                },
+                cancellationToken);
 
-        return (response.Data?.User, response.Data?.Recommendations);
+            return (response.Data?.User, response.Data?.Recommendations);
+        }
+        catch (AnilistNotFoundException)
+        {
+            // Private or deleted profile.
+            return (null, null);
+        }
     }
 
     public async Task<MediaListCollection?> GetSeenMediaRelationsAsync(int userId, MediaType type, CancellationToken cancellationToken = default)
@@ -293,6 +309,71 @@ internal sealed class AnilistClient(AnilistGraphQLExecutor executor) : IAnilistC
                 };
             })],
         };
+    }
+
+    public async Task<AnilistPage<AiringSchedule>> GetAiringScheduleAsync(long airingFrom, long airingTo, int page, int perPage, CancellationToken cancellationToken = default)
+    {
+        AnilistResponse<AiringSchedulePageResponse> response = await executor.SendQueryAsync<AiringSchedulePageResponse>(
+            new GraphQLRequest
+            {
+                Query = AnilistQueries.AiringSchedule,
+                Variables = new { from = airingFrom, to = airingTo, page, perPage },
+            },
+            cancellationToken);
+
+        return new AnilistPage<AiringSchedule>(
+            response.Data?.Page?.AiringSchedules ?? [],
+            response.Data?.Page?.PageInfo?.HasNextPage ?? false);
+    }
+
+    public async Task<List<Media>?> GetWatchingMediaAsync(int userId, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            AnilistResponse<WatchingMediaResponse> response = await executor.SendQueryAsync<WatchingMediaResponse>(
+                new GraphQLRequest
+                {
+                    Query = AnilistQueries.WatchingMedia,
+                    Variables = new { userId },
+                },
+                cancellationToken);
+
+            return [.. (response.Data?.MediaListCollection?.Lists ?? [])
+                .SelectMany(list => list.Entries ?? [])
+                .Select(entry => entry.Media)
+                .OfType<Media>()];
+        }
+        catch (AnilistNotFoundException)
+        {
+            // Private or deleted profile: the list cannot be read.
+            return null;
+        }
+    }
+
+    public async Task<AnilistPage<Media>> GetSeasonalMediaAsync(MediaSeason season, int year, MediaSort sort, bool includeAdult, int page, int perPage, CancellationToken cancellationToken = default)
+    {
+        Dictionary<string, object?> variables = new()
+        {
+            ["season"] = System.Enum.GetName(season),
+            ["year"] = year,
+            ["sort"] = new[] { System.Enum.GetName(sort), "ID" },
+            ["page"] = page,
+            ["perPage"] = perPage,
+        };
+
+        // Sending isAdult as an explicit null makes AniList return nothing: to get both, it has to be left out.
+        if (!includeAdult)
+        {
+            variables["isAdult"] = false;
+        }
+
+        AnilistResponse<SeasonalMediaPageResponse> response = await executor.SendQueryAsync<SeasonalMediaPageResponse>(
+            new GraphQLRequest { Query = AnilistQueries.SeasonalMedia, Variables = variables },
+            cancellationToken);
+
+        return new AnilistPage<Media>(
+            response.Data?.Page?.Media ?? [],
+            response.Data?.Page?.PageInfo?.HasNextPage ?? false);
     }
 
     public async Task<List<string>> GetGenresAsync(CancellationToken cancellationToken = default)

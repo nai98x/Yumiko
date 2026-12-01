@@ -538,4 +538,68 @@ internal static class AnilistQueries
         }";
 
     internal const string GenreCollection = @"query { GenreCollection }";
+
+    internal const string AiringSchedule = @"
+        query($from: Int, $to: Int, $page: Int, $perPage: Int){
+            Page(page: $page, perPage: $perPage){
+                pageInfo { hasNextPage }
+                airingSchedules(airingAt_greater: $from, airingAt_lesser: $to, sort: TIME){
+                    airingAt
+                    episode
+                    media {
+                        id
+                        title { romaji english }
+                        siteUrl
+                        coverImage { large medium }
+                        format
+                        episodes
+                        isAdult
+                    }
+                }
+            }
+        }";
+
+    internal const string SeasonalMedia = @"
+        query($season: MediaSeason, $year: Int, $sort: [MediaSort], $isAdult: Boolean, $page: Int, $perPage: Int){
+            Page(page: $page, perPage: $perPage){
+                pageInfo { hasNextPage }
+                media(type: ANIME, season: $season, seasonYear: $year, sort: $sort, isAdult: $isAdult){
+                    id
+                    title { romaji english }
+                    siteUrl
+                    coverImage { large medium }
+                    format
+                    episodes
+                    status
+                    meanScore
+                    popularity
+                    genres
+                    isAdult
+                    studios(isMain: true) {
+                        nodes { name siteUrl isAnimationStudio }
+                    }
+                    nextAiringEpisode { airingAt episode }
+                }
+            }
+        }";
+
+    internal const string WatchingMedia = @"
+        query($userId: Int){
+            MediaListCollection(userId: $userId, type: ANIME, status_in: [CURRENT, REPEATING]){
+                lists {
+                    entries {
+                        media {
+                            id
+                            title { romaji english }
+                            siteUrl
+                            coverImage { large medium }
+                            format
+                            episodes
+                            isAdult
+                            nextAiringEpisode { airingAt episode }
+                        }
+                    }
+                }
+            }
+        }";
 }

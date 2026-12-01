@@ -54,6 +54,9 @@ public interface IAnilistClient
     Task<GameCharacterPage> GetGameCharacterPageAsync(int page, CancellationToken cancellationToken = default);
 
     /// <summary>Full list of genres AniList handles.</summary>
+    Task<AnilistPage<AiringSchedule>> GetAiringScheduleAsync(long airingFrom, long airingTo, int page, int perPage, CancellationToken cancellationToken = default);
+    Task<List<Media>?> GetWatchingMediaAsync(int userId, CancellationToken cancellationToken = default);
+    Task<AnilistPage<Media>> GetSeasonalMediaAsync(MediaSeason season, int year, MediaSort sort, bool includeAdult, int page, int perPage, CancellationToken cancellationToken = default);
     Task<List<string>> GetGenresAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Current rate limit state, read from a minimal query.</summary>

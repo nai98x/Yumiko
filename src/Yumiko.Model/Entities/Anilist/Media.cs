@@ -31,6 +31,10 @@ namespace Yumiko.Model.Entities.Anilist
 
         public int? MeanScore { get; set; }
 
+        public int? Popularity { get; set; }
+
+        public AiringSchedule? NextAiringEpisode { get; set; }
+
         public List<string>? Genres { get; set; }
 
         public int? SeasonYear { get; set; }

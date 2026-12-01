@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using DSharpPlus;
 using DSharpPlus.Commands;
+using DSharpPlus.Commands.ArgumentModifiers;
 using DSharpPlus.Commands.Processors.SlashCommands;
 using DSharpPlus.Commands.Processors.SlashCommands.Localization;
 using DSharpPlus.Entities;
@@ -43,6 +44,7 @@ public sealed class Anilist(
     AnithemeSelector anithemeSelector,
     AnilistResponses responses,
     DiscordInteractivity discordInteractivity,
+    ComponentPaginator paginator,
     InteractivityExtension interactivity,
     DiscordLogService logService)
 {
@@ -50,6 +52,15 @@ public sealed class Anilist(
     private const int MinimumSimilarity = 87;
 
     private const int EntriesPerPage = 25;
+
+    // Each entry is a section with its cover, which weighs three of the 40 components a message allows.
+    private const int AiringEntriesPerPage = 6;
+
+    private const int SeasonalEntriesPerPage = 5;
+
+    private const int AiringWindowDays = 7;
+
+    private const int ListingFetchSize = 50;
 
     [Command("setprofile")]
     [Description("Sets your AniList profile")]
@@ -418,6 +429,111 @@ public sealed class Anilist(
         await ctx.EditResponseAsync(await responses.RecommendationsAsync(target, type.ToModel(), loc));
     }
 
+    [Command("airing")]
+    [Description("Shows the anime episodes airing in the next days")]
+    [InteractionLocalizer<ResxInteractionLocalizer>]
+    public async Task AiringAsync(
+        SlashCommandContext ctx,
+        [Parameter("my_list")] [Description("Only the anime you are watching (by default, if you set your AniList profile)")] bool? myList = null)
+    {
+        Loc loc = ctx.Loc(localizer);
+
+        if (!await PrepareAsync(ctx, loc))
+        {
+            return;
+        }
+
+        long from = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        long to = DateTimeOffset.UtcNow.AddDays(AiringWindowDays).ToUnixTimeSeconds();
+        bool includeAdult = ctx.Channel.IsNSFW;
+
+        AnilistUserLink? link = myList == false ? null : await anilistUsers.GetLinkAsync(ctx.User.Id);
+
+        if (myList == true && link is null)
+        {
+            await ctx.EditResponseAsync(ErrorEmbed.Create(loc[Keys.error], loc[Keys.airing_list_requires_profile]));
+            return;
+        }
+
+        List<Media>? watching = link is null ? null : await anilist.GetWatchingMediaAsync(link.AnilistId);
+        List<AiringSchedule> upcoming = watching is null ? [] : ListAiring.Upcoming(watching, from, to, includeAdult);
+        bool fromList = upcoming.Count > 0;
+
+        string? notice = link is null || fromList
+            ? null
+            : loc[watching is null ? Keys.airing_list_unavailable : Keys.airing_list_empty];
+
+        IncrementalPager<AiringSchedule> pager = fromList
+            ? new((_, _) => Task.FromResult(new AnilistPage<AiringSchedule>(upcoming, HasNextPage: false)), AiringEntriesPerPage)
+            : new(
+                (page, token) => anilist.GetAiringScheduleAsync(from, to, page, ListingFetchSize, token),
+                AiringEntriesPerPage,
+                schedule => schedule.Media is { } media && (includeAdult || !media.IsAdult));
+
+        PagerSlice<AiringSchedule> first = await pager.GetPageAsync(0);
+
+        if (first.Items.Count == 0)
+        {
+            await ctx.EditResponseAsync(ErrorEmbed.Create(loc[Keys.error], loc[Keys.no_airing_episodes]));
+            return;
+        }
+
+        await paginator.SendAsync(
+            ctx,
+            pager,
+            first,
+            slice => AnilistListComponents.Airing(slice, AiringWindowDays, fromList, notice, loc),
+            new DiscordLinkButtonComponent("https://anilist.co/airing", loc.Format(Keys.view_on, "AniList")),
+            loc);
+    }
+
+    [Command("seasonal")]
+    [Description("Shows the anime of a season")]
+    [InteractionLocalizer<ResxInteractionLocalizer>]
+    public async Task SeasonalAsync(
+        SlashCommandContext ctx,
+        [Parameter("season")] [Description("Season of the year (the current one by default)")] MediaSeasonChoice? seasonChoice = null,
+        [Parameter("year")] [Description("Year of the season (the current one by default)")] [MinMaxValue(1940L, 2100L)] long? yearChoice = null,
+        [Parameter("sorting")] [Description("Sort the anime by something (popularity by default)")] SeasonalSortChoice? sortChoice = null)
+    {
+        Loc loc = ctx.Loc(localizer);
+
+        if (!await PrepareAsync(ctx, loc))
+        {
+            return;
+        }
+
+        (MediaSeason currentSeason, int currentYear) = AnimeSeasons.Of(DateOnly.FromDateTime(DateTime.UtcNow));
+        MediaSeason season = seasonChoice?.ToModel() ?? currentSeason;
+        int year = yearChoice is { } chosenYear ? (int)chosenYear : currentYear;
+        MediaSort sort = sortChoice?.ToModel() ?? MediaSort.POPULARITY_DESC;
+        bool includeAdult = ctx.Channel.IsNSFW;
+
+        IncrementalPager<Media> pager = new(
+            (page, token) => anilist.GetSeasonalMediaAsync(season, year, sort, includeAdult, page, ListingFetchSize, token),
+            SeasonalEntriesPerPage);
+
+        PagerSlice<Media> first = await pager.GetPageAsync(0);
+
+        if (first.Items.Count == 0)
+        {
+            await ctx.EditResponseAsync(ErrorEmbed.Create(
+                loc[Keys.error],
+                loc.Format(Keys.no_seasonal_anime, loc[AnilistListComponents.SeasonKey(season)], year)));
+            return;
+        }
+
+        await paginator.SendAsync(
+            ctx,
+            pager,
+            first,
+            slice => AnilistListComponents.Seasonal(slice, SeasonalEntriesPerPage, season, year, sort, loc),
+            new DiscordLinkButtonComponent(
+                $"https://anilist.co/search/anime?season={season}&year={year}",
+                loc.Format(Keys.view_on, "AniList")),
+            loc);
+    }
+
     [Command("animelist")]
     [Description("Searchs a user's anime list")]
     [InteractionLocalizer<ResxInteractionLocalizer>]
@@ -441,9 +557,15 @@ public sealed class Anilist(
         AnilistUserLink? link = await anilistUsers.GetLinkAsync(user.Id);
         User? profile = link is null ? null : await anilist.GetProfileAsync(link.AnilistId);
 
-        if (link is null || profile is null)
+        if (link is null)
         {
-            await ctx.EditResponseAsync(ErrorEmbed.Create(loc[Keys.error], loc[Keys.anilist_profile_not_found]));
+            await ctx.EditResponseAsync(ErrorEmbed.AnilistProfileNotLinked(loc, user.Mention));
+            return;
+        }
+
+        if (profile is null)
+        {
+            await ctx.EditResponseAsync(ErrorEmbed.AnilistProfileUnavailable(loc, user.Mention));
             return;
         }
 

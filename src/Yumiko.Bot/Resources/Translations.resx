@@ -1080,6 +1080,69 @@ Your new record is: **{2}**</value>
   <data name="upcoming_hours" xml:space="preserve">
     <value>Next hours</value>
   </data>
+  <data name="airing_schedule" xml:space="preserve">
+    <value>Airing schedule</value>
+  </data>
+  <data name="airing_schedule_subtitle" xml:space="preserve">
+    <value>Episodes coming out in the next {0} days, in your time zone</value>
+  </data>
+  <data name="next_episode_airs" xml:space="preserve">
+    <value>Episode {0} airs {1}</value>
+  </data>
+  <data name="no_airing_episodes" xml:space="preserve">
+    <value>There are no episodes scheduled for the next days</value>
+  </data>
+  <data name="no_seasonal_anime" xml:space="preserve">
+    <value>No anime found for {0} {1}</value>
+  </data>
+  <data name="page_number" xml:space="preserve">
+    <value>Page {0}</value>
+  </data>
+  <data name="season_fall" xml:space="preserve">
+    <value>Fall</value>
+  </data>
+  <data name="season_spring" xml:space="preserve">
+    <value>Spring</value>
+  </data>
+  <data name="season_summer" xml:space="preserve">
+    <value>Summer</value>
+  </data>
+  <data name="season_winter" xml:space="preserve">
+    <value>Winter</value>
+  </data>
+  <data name="seasonal_anime" xml:space="preserve">
+    <value>{0} {1} anime</value>
+  </data>
+  <data name="sort_favourites" xml:space="preserve">
+    <value>favourites</value>
+  </data>
+  <data name="sort_popularity" xml:space="preserve">
+    <value>popularity</value>
+  </data>
+  <data name="sort_score" xml:space="preserve">
+    <value>score</value>
+  </data>
+  <data name="sort_trending" xml:space="preserve">
+    <value>trending</value>
+  </data>
+  <data name="sorted_by" xml:space="preserve">
+    <value>Sorted by {0}</value>
+  </data>
+  <data name="airing_list_empty" xml:space="preserve">
+    <value>None of the anime you are watching has episodes in the next days, so this is the full schedule</value>
+  </data>
+  <data name="airing_list_requires_profile" xml:space="preserve">
+    <value>To filter by your list, set your AniList profile first with `/anilist setprofile`</value>
+  </data>
+  <data name="airing_list_unavailable" xml:space="preserve">
+    <value>Your AniList list could not be read (is your profile private?), so this is the full schedule</value>
+  </data>
+  <data name="anilist_profile_unavailable" xml:space="preserve">
+    <value>The AniList profile of {0} could not be read: it may be private or deleted</value>
+  </data>
+  <data name="airing_schedule_subtitle_list" xml:space="preserve">
+    <value>Episodes of the anime you are watching coming out in the next {0} days, in your time zone</value>
+  </data>
   <data name="min_max_temperature" xml:space="preserve">
     <value>Min - Max temperature</value>
   </data>
@@ -1196,6 +1259,18 @@ Your new record is: **{2}**</value>
   </data>
   <data name="anilist.animelist.description" xml:space="preserve">
     <value>Searchs a user's anime list</value>
+  </data>
+  <data name="anilist.airing.name" xml:space="preserve">
+    <value>airing</value>
+  </data>
+  <data name="anilist.airing.description" xml:space="preserve">
+    <value>Shows the anime episodes airing in the next days</value>
+  </data>
+  <data name="anilist.seasonal.name" xml:space="preserve">
+    <value>seasonal</value>
+  </data>
+  <data name="anilist.seasonal.description" xml:space="preserve">
+    <value>Shows the anime of a season</value>
   </data>
   <data name="AniList Profile.name" xml:space="preserve">
     <value>AniList Profile</value>

@@ -15,6 +15,18 @@ public static class Keys
 
     public const string age = "age";
 
+    public const string airing_list_empty = "airing_list_empty";
+
+    public const string airing_list_requires_profile = "airing_list_requires_profile";
+
+    public const string airing_list_unavailable = "airing_list_unavailable";
+
+    public const string airing_schedule = "airing_schedule";
+
+    public const string airing_schedule_subtitle = "airing_schedule_subtitle";
+
+    public const string airing_schedule_subtitle_list = "airing_schedule_subtitle_list";
+
     public const string already_joined = "already_joined";
 
     public const string already_tried_round = "already_tried_round";
@@ -22,6 +34,8 @@ public static class Keys
     public const string anilist_profile_deleted_successfully = "anilist_profile_deleted_successfully";
 
     public const string anilist_profile_not_found = "anilist_profile_not_found";
+
+    public const string anilist_profile_unavailable = "anilist_profile_unavailable";
 
     public const string anilist_setprofile_instructions = "anilist_setprofile_instructions";
 
@@ -353,9 +367,13 @@ public static class Keys
 
     public const string new_record_desc = "new_record_desc";
 
+    public const string next_episode_airs = "next_episode_airs";
+
     public const string no = "no";
 
     public const string no_active_game = "no_active_game";
+
+    public const string no_airing_episodes = "no_airing_episodes";
 
     public const string no_anilist_profile_vinculated = "no_anilist_profile_vinculated";
 
@@ -374,6 +392,8 @@ public static class Keys
     public const string no_recommendations_found = "no_recommendations_found";
 
     public const string no_results_found_image = "no_results_found_image";
+
+    public const string no_seasonal_anime = "no_seasonal_anime";
 
     public const string no_stats_available = "no_stats_available";
 
@@ -404,6 +424,8 @@ public static class Keys
     public const string options = "options";
 
     public const string owner_cannot_leave = "owner_cannot_leave";
+
+    public const string page_number = "page_number";
 
     public const string paste_code_here = "paste_code_here";
 
@@ -465,7 +487,6 @@ public static class Keys
 
     public const string reject = "reject";
 
-
     public const string resource_not_found = "resource_not_found";
 
     public const string response_timed_out = "response_timed_out";
@@ -488,6 +509,16 @@ public static class Keys
 
     public const string score = "score";
 
+    public const string season_fall = "season_fall";
+
+    public const string season_spring = "season_spring";
+
+    public const string season_summer = "season_summer";
+
+    public const string season_winter = "season_winter";
+
+    public const string seasonal_anime = "seasonal_anime";
+
     public const string see_stats = "see_stats";
 
     public const string select_a_genre = "select_a_genre";
@@ -507,6 +538,16 @@ public static class Keys
     public const string singleplayer = "singleplayer";
 
     public const string singleplayer_trivia = "singleplayer_trivia";
+
+    public const string sort_favourites = "sort_favourites";
+
+    public const string sort_popularity = "sort_popularity";
+
+    public const string sort_score = "sort_score";
+
+    public const string sort_trending = "sort_trending";
+
+    public const string sorted_by = "sorted_by";
 
     public const string start_date = "start_date";
 
@@ -677,7 +718,6 @@ public static class Keys
     public const string yes = "yes";
 
     public const string yes_or_no = "yes_or_no";
-
 
     public const string you_have_cancelled_the_game = "you_have_cancelled_the_game";
 

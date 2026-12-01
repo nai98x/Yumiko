@@ -42,6 +42,12 @@ internal sealed class FakeAnilistClient : IAnilistClient
 
     public Task<User?> GetViewerAsync(string accessToken, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
+    public Task<AnilistPage<AiringSchedule>> GetAiringScheduleAsync(long airingFrom, long airingTo, int page, int perPage, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+    public Task<List<Media>?> GetWatchingMediaAsync(int userId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+    public Task<AnilistPage<Media>> GetSeasonalMediaAsync(MediaSeason season, int year, MediaSort sort, bool includeAdult, int page, int perPage, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
     public Task<MediaUserStatistics?> GetMediaFromUserAsync(int userId, int mediaId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
     public Task<CharacterOld?> GetRandomCharacterSimpleAsync(int page, CancellationToken cancellationToken = default) => throw new NotSupportedException();
