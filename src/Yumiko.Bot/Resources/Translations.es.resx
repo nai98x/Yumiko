@@ -535,7 +535,7 @@ Su nuevo record es: **{2}**</value>
     <value>Recomendaciones de {0}</value>
   </data>
   <data name="media_recommendations_explanation" xml:space="preserve">
-    <value>Explicación: Mientras mas alto sea el número es más probable que te guste. Las recomendaciones son calculadas en base a tus {1}s {0} y las puntuaciones que les has asignado.</value>
+    <value>Las recomendaciones son calculadas en base a tus {1}s {0} y las puntuaciones que les has asignado.</value>
   </data>
   <data name="member_avatar" xml:space="preserve">
     <value>Avatar de {0}</value>
@@ -722,6 +722,21 @@ Su nuevo record es: **{2}**</value>
   </data>
   <data name="read" xml:space="preserve">
     <value>leidos</value>
+  </data>
+  <data name="recommendation_match_excellent" xml:space="preserve">
+    <value>Muy recomendado</value>
+  </data>
+  <data name="recommendation_match_good" xml:space="preserve">
+    <value>Podría gustarte</value>
+  </data>
+  <data name="recommendation_match_great" xml:space="preserve">
+    <value>Buena opción</value>
+  </data>
+  <data name="recommendation_match_perfect_anime" xml:space="preserve">
+    <value>Debes verlo</value>
+  </data>
+  <data name="recommendation_match_perfect_manga" xml:space="preserve">
+    <value>Debes leerlo</value>
   </data>
   <data name="registered" xml:space="preserve">
     <value>Registro en Discord</value>

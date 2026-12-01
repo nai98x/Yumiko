@@ -535,7 +535,7 @@ Your new record is: **{2}**</value>
     <value>{0} recommendations</value>
   </data>
   <data name="media_recommendations_explanation" xml:space="preserve">
-    <value>Explanation: The higher the number, the more likely you are to like it. Recommendations are calculated based on your {0} {1}s and the scores you have assigned to them.</value>
+    <value>The recommendations are calculated based on your {0} {1}s and the scores you have assigned to them.</value>
   </data>
   <data name="member_avatar" xml:space="preserve">
     <value>{0}'s avatar</value>
@@ -722,6 +722,21 @@ Your new record is: **{2}**</value>
   </data>
   <data name="read" xml:space="preserve">
     <value>read</value>
+  </data>
+  <data name="recommendation_match_excellent" xml:space="preserve">
+    <value>Highly recommended</value>
+  </data>
+  <data name="recommendation_match_good" xml:space="preserve">
+    <value>Worth a try</value>
+  </data>
+  <data name="recommendation_match_great" xml:space="preserve">
+    <value>Good pick</value>
+  </data>
+  <data name="recommendation_match_perfect_anime" xml:space="preserve">
+    <value>Must watch</value>
+  </data>
+  <data name="recommendation_match_perfect_manga" xml:space="preserve">
+    <value>Must read</value>
   </data>
   <data name="registered" xml:space="preserve">
     <value>Registered</value>

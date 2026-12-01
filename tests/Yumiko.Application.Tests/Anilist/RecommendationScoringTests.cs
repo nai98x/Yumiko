@@ -235,4 +235,18 @@ public class RecommendationScoringTests
 
         Assert.Equal([20], excluded);
     }
+
+    [Theory]
+    [InlineData(3, RecommendationMatch.Good)]
+    [InlineData(5.99, RecommendationMatch.Good)]
+    [InlineData(6, RecommendationMatch.Great)]
+    [InlineData(9.99, RecommendationMatch.Great)]
+    [InlineData(10, RecommendationMatch.Excellent)]
+    [InlineData(14.99, RecommendationMatch.Excellent)]
+    [InlineData(15, RecommendationMatch.Perfect)]
+    [InlineData(24.15, RecommendationMatch.Perfect)]
+    public void Match_MapsTheScoreToItsLevel(double score, RecommendationMatch expected)
+    {
+        Assert.Equal(expected, RecommendationScoring.Match((decimal)score));
+    }
 }

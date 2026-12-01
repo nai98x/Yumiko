@@ -451,6 +451,16 @@ public static class Keys
 
     public const string read = "read";
 
+    public const string recommendation_match_excellent = "recommendation_match_excellent";
+
+    public const string recommendation_match_good = "recommendation_match_good";
+
+    public const string recommendation_match_great = "recommendation_match_great";
+
+    public const string recommendation_match_perfect_anime = "recommendation_match_perfect_anime";
+
+    public const string recommendation_match_perfect_manga = "recommendation_match_perfect_manga";
+
     public const string registered = "registered";
 
     public const string reject = "reject";

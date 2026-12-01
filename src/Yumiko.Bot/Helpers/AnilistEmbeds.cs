@@ -289,8 +289,10 @@ public static class AnilistEmbeds
         }
 
         string typeName = $"{type}".ToLowerInvariant();
-        string description = string.Join("\n", recommendations.Select(rec =>
-            $"{Formatter.Bold($"{rec.Score:##.##}")} - {Formatter.MaskedUrl(rec.Title, new Uri($"https://anilist.co/{typeName}/{rec.Id}"))}"));
+        string description = string.Join("\n\n", recommendations
+            .GroupBy(rec => RecommendationScoring.Match(rec.Score))
+            .Select(group => $"{Formatter.Bold(loc[RecommendationMatchKey(group.Key, type)])}\n" + string.Join("\n", group.Select(rec =>
+                $"- {Formatter.MaskedUrl(rec.Title, new Uri($"https://anilist.co/{typeName}/{rec.Id}"))}"))));
 
         return new DiscordEmbedBuilder()
             .WithTitle(loc.Format(Keys.media_recommendations, $"{type}".UppercaseFirst()))
@@ -302,6 +304,14 @@ public static class AnilistEmbeds
             .WithAuthor(profile.Name, profile.SiteUrl.AbsoluteUri, profile.Avatar.Medium.AbsoluteUri)
             .WithThumbnail(user.AvatarUrl);
     }
+
+    private static string RecommendationMatchKey(RecommendationMatch match, MediaType type) => match switch
+    {
+        RecommendationMatch.Perfect => type == MediaType.ANIME ? Keys.recommendation_match_perfect_anime : Keys.recommendation_match_perfect_manga,
+        RecommendationMatch.Excellent => Keys.recommendation_match_excellent,
+        RecommendationMatch.Great => Keys.recommendation_match_great,
+        _ => Keys.recommendation_match_good,
+    };
 
     private static string PreferredTitle(MediaTitle title, bool english) =>
         english && !string.IsNullOrEmpty(title.English) ? title.English : title.Romaji;

@@ -10,6 +10,19 @@ public static class RecommendationScoring
     public const decimal MinimumScore = 3;
 
     /// <summary>
+    /// Translates the accumulated score into a match level. A single loved entry contributes around 3
+    /// (one standard deviation above the mean, rating weight 2), so the thresholds roughly count how many
+    /// strong signals point at the media. Lists with many entries usually top out at 13-16.
+    /// </summary>
+    public static RecommendationMatch Match(decimal score) => score switch
+    {
+        >= 15 => RecommendationMatch.Perfect,
+        >= 10 => RecommendationMatch.Excellent,
+        >= 6 => RecommendationMatch.Great,
+        _ => RecommendationMatch.Good,
+    };
+
+    /// <summary>
     /// Scores the recommendations hanging from the user list. Each scored entry contributes to its
     /// recommendations an adjusted score <c>(score - meanScore) / stdDev</c>, weighted by the rating
     /// of the node. The ones the user already has in this list or in the other type list are discarded.
