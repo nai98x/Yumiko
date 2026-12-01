@@ -11,17 +11,5 @@ public static class WindDirection
         return (CompassPoint)((normalized * 2 + 45) / 90 % 8);
     }
 
-    /// <summary>Arrow pointing where the wind blows to, the opposite of where it comes from.</summary>
-    public static string Arrow(CompassPoint from) => from switch
-    {
-        CompassPoint.North => "↓",
-        CompassPoint.NorthEast => "↙",
-        CompassPoint.East => "←",
-        CompassPoint.SouthEast => "↖",
-        CompassPoint.South => "↑",
-        CompassPoint.SouthWest => "↗",
-        CompassPoint.West => "→",
-        CompassPoint.NorthWest => "↘",
-        _ => throw new ArgumentOutOfRangeException(nameof(from), from, null),
-    };
+    public static CompassPoint Opposite(CompassPoint point) => (CompassPoint)(((int)point + 4) % 8);
 }

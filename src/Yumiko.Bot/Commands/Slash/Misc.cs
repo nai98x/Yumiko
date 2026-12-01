@@ -180,22 +180,22 @@ public sealed class Misc(
             return string.Empty;
         }
 
-        CompassPoint point = WindDirection.FromDegrees(value);
-        string key = point switch
-        {
-            CompassPoint.North => Keys.compass_north,
-            CompassPoint.NorthEast => Keys.compass_north_east,
-            CompassPoint.East => Keys.compass_east,
-            CompassPoint.SouthEast => Keys.compass_south_east,
-            CompassPoint.South => Keys.compass_south,
-            CompassPoint.SouthWest => Keys.compass_south_west,
-            CompassPoint.West => Keys.compass_west,
-            CompassPoint.NorthWest => Keys.compass_north_west,
-            _ => throw new ArgumentOutOfRangeException(nameof(degrees), point, null),
-        };
-
-        return $" {loc[key]} {WindDirection.Arrow(point)}";
+        CompassPoint from = WindDirection.FromDegrees(value);
+        return $"  ·  🧭 {loc.Format(Keys.wind_direction, loc[CompassKey(from)], loc[CompassKey(WindDirection.Opposite(from))]).CapitalizeFirst()}";
     }
+
+    private static string CompassKey(CompassPoint point) => point switch
+    {
+        CompassPoint.North => Keys.compass_north,
+        CompassPoint.NorthEast => Keys.compass_north_east,
+        CompassPoint.East => Keys.compass_east,
+        CompassPoint.SouthEast => Keys.compass_south_east,
+        CompassPoint.South => Keys.compass_south,
+        CompassPoint.SouthWest => Keys.compass_south_west,
+        CompassPoint.West => Keys.compass_west,
+        CompassPoint.NorthWest => Keys.compass_north_west,
+        _ => throw new ArgumentOutOfRangeException(nameof(point), point, null),
+    };
 
     private static string LocalClock(long unixSeconds, int timezoneOffset) =>
         DailyForecastAggregator.LocalTime(unixSeconds, timezoneOffset).ToString("HH:mm", CultureInfo.InvariantCulture);

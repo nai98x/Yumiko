@@ -26,18 +26,14 @@ public class WindDirectionTests
         Assert.Equal(expected, WindDirection.FromDegrees(degrees));
 
     [Theory]
-    [InlineData(CompassPoint.North, "↓")]
-    [InlineData(CompassPoint.SouthWest, "↗")]
-    [InlineData(CompassPoint.West, "→")]
-    public void Arrow_PointsWhereTheWindBlowsTo(CompassPoint from, string expected) =>
-        Assert.Equal(expected, WindDirection.Arrow(from));
-
-    [Fact]
-    public void Arrow_CoversEveryPoint()
-    {
-        foreach (CompassPoint point in System.Enum.GetValues<CompassPoint>())
-        {
-            Assert.False(string.IsNullOrEmpty(WindDirection.Arrow(point)));
-        }
-    }
+    [InlineData(CompassPoint.North, CompassPoint.South)]
+    [InlineData(CompassPoint.NorthEast, CompassPoint.SouthWest)]
+    [InlineData(CompassPoint.East, CompassPoint.West)]
+    [InlineData(CompassPoint.SouthEast, CompassPoint.NorthWest)]
+    [InlineData(CompassPoint.South, CompassPoint.North)]
+    [InlineData(CompassPoint.SouthWest, CompassPoint.NorthEast)]
+    [InlineData(CompassPoint.West, CompassPoint.East)]
+    [InlineData(CompassPoint.NorthWest, CompassPoint.SouthEast)]
+    public void Opposite_ReturnsThePointAcross(CompassPoint point, CompassPoint expected) =>
+        Assert.Equal(expected, WindDirection.Opposite(point));
 }

@@ -648,6 +648,8 @@ public static class Keys
 
     public const string which_one_is_more_popular = "which_one_is_more_popular";
 
+    public const string wind_direction = "wind_direction";
+
     public const string wind_speed = "wind_speed";
 
     public const string winner = "winner";
