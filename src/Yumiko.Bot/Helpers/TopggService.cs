@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using Yumiko.Bot.Configuration;
 using Yumiko.Bot.Localization;
 using Yumiko.Bot.Services;
+using Yumiko.Bot.Services.State;
 using Yumiko.Model.Interfaces;
 
 namespace Yumiko.Bot.Helpers;
@@ -15,6 +16,7 @@ public sealed class TopggService(
     ITopggClient topgg,
     TopggSettings settings,
     DiscordBotService discordBotService,
+    VoteReminderState voteReminders,
     ILogger<TopggService> logger)
 {
     public bool Enabled => settings.Enabled && !discordBotService.Debug;
@@ -48,11 +50,12 @@ public sealed class TopggService(
 
     /// <summary>
     /// If the user has not voted yet, returns the embed to remind them. <c>null</c> if they already voted,
-    /// if top.gg is disabled, or if the query failed (the experience is not cut short because of that).
+    /// if they were already checked within the cooldown, if top.gg is disabled, or if the query failed
+    /// (the experience is not cut short because of that).
     /// </summary>
     public async Task<DiscordEmbedBuilder?> GetVoteReminderAsync(DiscordClient client, ulong userId, Loc loc)
     {
-        if (!Enabled)
+        if (!Enabled || !voteReminders.TryClaim(userId, settings.VoteReminderCooldown))
         {
             return null;
         }

@@ -15,6 +15,7 @@ public sealed class GuildDownloadCompletedHandler(
     AnilistMediaCacheState mediaCache,
     MediaCacheRefresher mediaCacheRefresher,
     DbConnectionFactory connectionFactory,
+    TopggService topggService,
     ILogger<GuildDownloadCompletedHandler> logger)
 {
     public async Task Handle(DiscordClient client, GuildDownloadCompletedEventArgs args)
@@ -94,6 +95,8 @@ public sealed class GuildDownloadCompletedHandler(
         {
             _ = ReportMediaLoadedAsync(warmUp.Crawl, sw);
         }
+
+        await topggService.UpdateStatsAsync(client);
     }
 
     private async Task ReportMediaLoadedAsync(Task<bool> crawl, Stopwatch sw)

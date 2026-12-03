@@ -25,7 +25,8 @@ public sealed class HigherOrLowerGameRunner(
     IHigherOrLowerDuoLeaderboardRepository duoLeaderboard,
     IHttpClientFactory httpClientFactory,
     TimeoutSettings timeouts,
-    GamesSettings gamesSettings)
+    GamesSettings gamesSettings,
+    TopggService topgg)
 {
     private const string CancelCustomId = "hol-cancel";
     private const string ConfirmCustomId = "hol-duo-confirm";
@@ -129,6 +130,8 @@ public sealed class HigherOrLowerGameRunner(
                 Color = YumikoColors.Primary,
             }));
         }
+
+        await SendVoteReminderAsync(ctx, loc);
     }
 
     public async Task PlayDuoAsync(SlashCommandContext ctx, DiscordUser partner, GamemodeHoL gamemode, InteractivityExtension interactivity, Loc loc)
@@ -236,6 +239,16 @@ public sealed class HigherOrLowerGameRunner(
                 Description = loc.Format(Keys.higher_or_lower_duo_new_record_desc, ctx.User.Mention, partner.Mention, state.Score),
                 Color = YumikoColors.Primary,
             }));
+        }
+
+        await SendVoteReminderAsync(ctx, loc);
+    }
+
+    private async Task SendVoteReminderAsync(SlashCommandContext ctx, Loc loc)
+    {
+        if (await topgg.GetVoteReminderAsync(ctx.Client, ctx.User.Id, loc) is { } reminder)
+        {
+            await ctx.FollowupAsync(new DiscordFollowupMessageBuilder().AddEmbed(reminder));
         }
     }
 

@@ -32,10 +32,16 @@ public sealed record LogsSettings(long FileSizeBytes, int RetainedFileCount)
     }
 }
 
-public sealed record TopggSettings(bool Enabled)
+/// <param name="VoteReminderCooldown">Minimum time between two vote reminders for the same user.</param>
+public sealed record TopggSettings(bool Enabled, TimeSpan VoteReminderCooldown)
 {
-    public static TopggSettings FromConfiguration(IConfiguration configuration) =>
-        new(configuration.GetSection("Topgg").GetValue<bool>("Enabled"));
+    public static TopggSettings FromConfiguration(IConfiguration configuration)
+    {
+        IConfigurationSection section = configuration.GetSection("Topgg");
+        return new TopggSettings(
+            section.GetValue<bool>("Enabled"),
+            TimeSpan.FromHours(section.GetValue<double?>("VoteReminderCooldownHours") ?? 24));
+    }
 }
 
 /// <summary>Gateway health watchdog.</summary>

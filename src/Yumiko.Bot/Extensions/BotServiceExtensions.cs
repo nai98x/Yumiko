@@ -22,6 +22,7 @@ public static class BotServiceExtensions
         services.AddSingleton<PollState>();
         services.AddSingleton<CommandUsageState>();
         services.AddSingleton<AnilistMediaCacheState>();
+        services.AddSingleton<VoteReminderState>();
 
         services.AddSingleton<CountriesCatalog>();
         services.AddSingleton<DiscordInteractivity>();
