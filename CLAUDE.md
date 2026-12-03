@@ -155,7 +155,7 @@ dotnet test --settings tests/Yumiko.Application.Tests/coverlet.runsettings --col
 
 ## Dependencias / entorno
 
-- DSharpPlus usa paquetes **nightly** (`5.0.0-nightly-02593`) — habilitar versiones preliminares al
+- DSharpPlus usa paquetes **nightly** (`5.0.0-nightly-02619`) — habilitar versiones preliminares al
   restaurar. Las versiones compartidas deben coincidir exactamente con las de AnilistConEnie.
 - `DiscordShardedClient` no existe: el sharding se arma con `AddShardedDiscordClient` y queda detrás
   de un único `DiscordClient`. **No fijar `ShardingOptions.ShardCount`**: con el default (null) el

@@ -6,9 +6,8 @@ using Yumiko.Bot.Configuration;
 namespace Yumiko.Bot.Services;
 
 /// <summary>
-/// Stops the process when the gateway goes silent, so systemd restarts it. DSharpPlus can give up on
-/// a shard after a failed resume (e.g. Discord answering 503) and leave the process alive but
-/// disconnected, and the nightly never raises <c>Zombied</c>.
+/// Stops the process when the gateway goes silent, so systemd restarts it. Safety net for a shard
+/// that stays disconnected without DSharpPlus recovering it: the nightly never raises <c>Zombied</c>.
 /// </summary>
 /// <remarks>
 /// The received events counter includes the heartbeat ACKs (every ~41 seconds per shard), so it only

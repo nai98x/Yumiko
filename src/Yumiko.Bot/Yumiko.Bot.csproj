@@ -12,9 +12,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="DSharpPlus" Version="5.0.0-nightly-02613" />
-    <PackageReference Include="DSharpPlus.Commands" Version="5.0.0-nightly-02613" />
-    <PackageReference Include="DSharpPlus.Interactivity" Version="5.0.0-nightly-02613" />
+    <PackageReference Include="DSharpPlus" Version="5.0.0-nightly-02619" />
+    <PackageReference Include="DSharpPlus.Commands" Version="5.0.0-nightly-02619" />
+    <PackageReference Include="DSharpPlus.Interactivity" Version="5.0.0-nightly-02619" />
     <PackageReference Include="HarfBuzzSharp.NativeAssets.Linux" Version="8.3.1.5" />
     <PackageReference Include="Microsoft.Extensions.Configuration" Version="10.0.12" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.12" />
