@@ -9,6 +9,7 @@ using DSharpPlus.Interactivity.EventHandling;
 using Yumiko.Application.Games;
 using Yumiko.Application.Helpers;
 using Yumiko.Bot.Configuration;
+using Yumiko.Bot.Extensions;
 using Yumiko.Bot.Helpers;
 using Yumiko.Bot.Localization;
 using Yumiko.Bot.Observability;
@@ -421,7 +422,7 @@ public sealed class HigherOrLowerGameRunner(
 
     private static DiscordEmbedBuilder.EmbedFooter Footer(DiscordUser user, TimeSpan elapsed, Loc loc) => new()
     {
-        IconUrl = user.AvatarUrl,
+        IconUrl = user.GetDisplayAvatarUrl(),
         Text = $"{loc[Keys.time]}: {Seconds(elapsed)}",
     };
 

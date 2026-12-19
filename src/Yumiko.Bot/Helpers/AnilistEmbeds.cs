@@ -2,6 +2,7 @@ using DSharpPlus;
 using DSharpPlus.Entities;
 using Yumiko.Application.Anilist;
 using Yumiko.Application.Helpers;
+using Yumiko.Bot.Extensions;
 using Yumiko.Bot.Localization;
 using Yumiko.Model.Entities;
 using Yumiko.Model.Entities.Anilist;
@@ -62,7 +63,7 @@ public static class AnilistEmbeds
             .WithTitle(loc[Keys.new_profile_saved])
             .WithDescription(loc.Format(Keys.new_profile_saved_mention, user.Mention))
             .WithThumbnail(profile.Avatar.Medium)
-            .WithAuthor(profile.Name, profile.SiteUrl.AbsoluteUri, user.AvatarUrl);
+            .WithAuthor(profile.Name, profile.SiteUrl.AbsoluteUri, user.GetDisplayAvatarUrl());
 
         if (!string.IsNullOrEmpty(profile.BannerImage?.AbsoluteUri))
         {
@@ -285,7 +286,7 @@ public static class AnilistEmbeds
                 .WithDescription(loc[Keys.no_recommendations_found])
                 .WithColor(DiscordColor.Red)
                 .WithAuthor(profile.Name, profile.SiteUrl.AbsoluteUri, profile.Avatar.Medium.AbsoluteUri)
-                .WithThumbnail(user.AvatarUrl);
+                .WithThumbnail(user.GetDisplayAvatarUrl());
         }
 
         string typeName = $"{type}".ToLowerInvariant();
@@ -302,7 +303,7 @@ public static class AnilistEmbeds
                 loc.Format(Keys.media_recommendations_explanation, loc[type == MediaType.ANIME ? Keys.watched : Keys.read], typeName),
                 YumikoColors.AnilistAvatarUrl)
             .WithAuthor(profile.Name, profile.SiteUrl.AbsoluteUri, profile.Avatar.Medium.AbsoluteUri)
-            .WithThumbnail(user.AvatarUrl);
+            .WithThumbnail(user.GetDisplayAvatarUrl());
     }
 
     private static string RecommendationMatchKey(RecommendationMatch match, MediaType type) => match switch

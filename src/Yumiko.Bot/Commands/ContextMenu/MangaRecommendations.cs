@@ -23,6 +23,6 @@ public sealed class MangaRecommendations(ILocalizer localizer, AnilistResponses 
         Loc loc = ctx.Loc(localizer);
 
         await ctx.DeferResponseAsync(ctx.User.Id == target.Id);
-        await ctx.EditResponseAsync(await responses.RecommendationsAsync(target, MediaType.MANGA, loc));
+        await ctx.EditResponseAsync(await responses.RecommendationsAsync(target, ctx.Guild, MediaType.MANGA, loc));
     }
 }

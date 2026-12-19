@@ -426,7 +426,7 @@ public sealed class Anilist(
         {
             return;
         }
-        await ctx.EditResponseAsync(await responses.RecommendationsAsync(target, type.ToModel(), loc));
+        await ctx.EditResponseAsync(await responses.RecommendationsAsync(target, ctx.Guild, type.ToModel(), loc));
     }
 
     [Command("airing")]

@@ -128,7 +128,7 @@ public sealed class HangmanGameRunner(InteractivityExtension interactivity)
             Footer = new DiscordEmbedBuilder.EmbedFooter
             {
                 Text = $"{loc[Keys.time]}: {elapsed.TotalSeconds:0.##}s",
-                IconUrl = modalInteraction.User.AvatarUrl,
+                IconUrl = modalInteraction.User.GetDisplayAvatarUrl(),
             },
         }, null);
     }

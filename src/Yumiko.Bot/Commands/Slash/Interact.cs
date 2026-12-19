@@ -256,7 +256,7 @@ public sealed class Interact(
         }.AddEmbed(new DiscordEmbedBuilder
         {
             Title = loc.Format(Keys.member_avatar, member.DisplayName),
-            ImageUrl = serverAvatar ? member.PreferredAvatarUrl() : member.AvatarUrl,
+            ImageUrl = serverAvatar ? member.GetDisplayAvatarUrl() : member.AvatarUrl,
         }));
     }
 
@@ -287,7 +287,7 @@ public sealed class Interact(
         DiscordEmbedBuilder embed = new DiscordEmbedBuilder
         {
             Title = $"{member.DisplayName} ({user.Username})",
-            Thumbnail = new DiscordEmbedBuilder.EmbedThumbnail { Url = user.AvatarUrl },
+            Thumbnail = new DiscordEmbedBuilder.EmbedThumbnail { Url = member.GetDisplayAvatarUrl() },
             Color = member.Color.PrimaryColor,
         }
         .AddField(loc[Keys.registered], $"{Formatter.Timestamp(user.CreationTimestamp, TimestampFormat.LongDate)} ({Formatter.Timestamp(user.CreationTimestamp, TimestampFormat.RelativeTime)})", true)
@@ -381,7 +381,7 @@ public sealed class Interact(
         if (selfLove)
         {
             title = loc.Format(Keys.user_self_love, member1.DisplayName);
-            imageUrl = first.GetAvatarUrl(MediaFormat.Png, 128);
+            imageUrl = member1.GetDisplayAvatarUrl(MediaFormat.Png, 128);
         }
         else
         {
@@ -389,8 +389,8 @@ public sealed class Interact(
             title = loc.Format(Keys.love_between, member1.DisplayName, member2.DisplayName);
 
             byte[] image = await BuildLoveImageAsync(
-                first.GetAvatarUrl(MediaFormat.Png, 512),
-                second.GetAvatarUrl(MediaFormat.Png, 512));
+                member1.GetDisplayAvatarUrl(MediaFormat.Png, 512),
+                member2.GetDisplayAvatarUrl(MediaFormat.Png, 512));
 
             imageUrl = Formatter.AttachedImageUrl("imageLove.png");
             builder.AddFile("imageLove.png", image.ToMemoryStream());

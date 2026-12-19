@@ -24,6 +24,6 @@ public sealed class AnimeRecommendations(ILocalizer localizer, AnilistResponses 
 
         // Asking for your own recommendations answers privately; over someone else, in plain sight.
         await ctx.DeferResponseAsync(ctx.User.Id == target.Id);
-        await ctx.EditResponseAsync(await responses.RecommendationsAsync(target, MediaType.ANIME, loc));
+        await ctx.EditResponseAsync(await responses.RecommendationsAsync(target, ctx.Guild, MediaType.ANIME, loc));
     }
 }

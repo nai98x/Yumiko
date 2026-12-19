@@ -1,5 +1,6 @@
 using DSharpPlus.Entities;
 using Yumiko.Application.Anilist;
+using Yumiko.Bot.Extensions;
 using Yumiko.Bot.Localization;
 using Yumiko.Model.Entities;
 using Yumiko.Model.Entities.Anilist;
@@ -35,7 +36,7 @@ public sealed class AnilistResponses(
                 new DiscordLinkButtonComponent($"{profile.SiteUrl}/mangalist", loc[Keys.manga_list], false, new DiscordComponentEmoji("📖")));
     }
 
-    public async Task<DiscordEmbedBuilder> RecommendationsAsync(DiscordUser user, MediaType type, Loc loc)
+    public async Task<DiscordEmbedBuilder> RecommendationsAsync(DiscordUser user, DiscordGuild? guild, MediaType type, Loc loc)
     {
         AnilistUserLink? link = await anilistUsers.GetLinkAsync(user.Id);
 
@@ -48,6 +49,6 @@ public sealed class AnilistResponses(
 
         return profile is null
             ? ErrorEmbed.AnilistProfileUnavailable(loc, user.Mention)
-            : AnilistEmbeds.Recommendations(recommendations, profile, user, type, loc);
+            : AnilistEmbeds.Recommendations(recommendations, profile, await user.AsGuildMemberAsync(guild), type, loc);
     }
 }

@@ -298,7 +298,7 @@ public sealed class TriviaGameRunner(
                     Color = DiscordColor.Green,
                     Footer = new DiscordEmbedBuilder.EmbedFooter
                     {
-                        IconUrl = currentRound.Guesser.AvatarUrl,
+                        IconUrl = currentRound.Guesser.GetDisplayAvatarUrl(),
                         Text = $"{loc[Keys.time]}: {elapsed.TotalSeconds:0.##}s",
                     },
                 }));
