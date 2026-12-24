@@ -103,7 +103,7 @@ public sealed class Misc(
 
         await ctx.EditResponseAsync(new DiscordWebhookBuilder()
             .EnableV2Components()
-            .AddContainerComponent(new DiscordContainerComponent(WeatherComponents(weather, upcoming, days, now, loc), color: YumikoColors.Primary)));
+            .AddContainerComponent(new DiscordContainerComponent(WeatherComponents(weather, upcoming, days, now, loc), color: new DiscordColor(TemperatureColor.FromCelsius(weather.Temperature)))));
     }
 
     private static List<DiscordComponent> WeatherComponents(
