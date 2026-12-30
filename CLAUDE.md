@@ -108,7 +108,7 @@ verdad; el C# se adapta. Tablas, columnas y funciones **en inglés**, como el re
     esos valores **por parámetro**, nunca como `const`.
   - Las diferencias Debug/Release van en `appsettings.Development.json`, **no** en claves prod/test
     duplicadas.
-- **Secrets**: `discordToken`, `ConnectionStrings:Database`, `openWeatherMapToken`, `theCatApiToken`,
+- **Secrets**: `discordToken`, `ConnectionStrings:Database`, `googleMapsToken`, `openWeatherMapToken`, `theCatApiToken`,
   `theDogApiToken`, `AnilistApiClientId`, `topggToken`. User Secrets en local, variables de entorno
   en el server. Nada de esto se versiona. Detalle en `deploy-setup/README.md`.
 - **Estado en memoria**: `Bot/Services/State/*`, siempre thread-safe (`ConcurrentDictionary` o swap

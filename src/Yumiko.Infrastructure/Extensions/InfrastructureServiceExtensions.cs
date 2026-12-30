@@ -6,6 +6,7 @@ using Yumiko.Infrastructure.Animals;
 using Yumiko.Infrastructure.Anilist;
 using Yumiko.Infrastructure.AnimeThemes;
 using Yumiko.Infrastructure.Database;
+using Yumiko.Infrastructure.GoogleWeather;
 using Yumiko.Infrastructure.OpenWeather;
 using Yumiko.Infrastructure.Repositories;
 using Yumiko.Infrastructure.Topgg;
@@ -31,9 +32,13 @@ public static class InfrastructureServiceExtensions
         services.AddSingleton<AnilistGraphQLExecutor>();
         services.AddSingleton<IAnilistClient, AnilistClient>();
 
-        services.AddHttpClient<IWeatherClient, OpenWeatherClient>(client =>
+        services.AddHttpClient(nameof(OpenWeatherClient), client =>
             client.BaseAddress = new Uri("https://api.openweathermap.org/data/2.5/"))
-            .AddTypedClient<IWeatherClient>(http => new OpenWeatherClient(http, tokens.OpenWeatherMap));
+            .AddTypedClient(http => new OpenWeatherClient(http, tokens.OpenWeatherMap));
+
+        services.AddHttpClient(nameof(GoogleWeatherClient))
+            .AddTypedClient<IWeatherClient>((http, provider) =>
+                new GoogleWeatherClient(http, tokens.GoogleMaps, provider.GetRequiredService<OpenWeatherClient>()));
 
         services.AddHttpClient<IAnimalImageClient, AnimalImageClient>()
             .AddTypedClient<IAnimalImageClient>(http => new AnimalImageClient(http, tokens.TheCatApi, tokens.TheDogApi));

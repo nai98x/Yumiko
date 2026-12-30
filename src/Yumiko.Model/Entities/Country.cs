@@ -6,7 +6,7 @@ public sealed class Country
 
     public required string NameSpanish { get; init; }
 
-    /// <summary>Two letter ISO code; that is what OpenWeatherMap expects.</summary>
+    /// <summary>Two letter ISO code; that is what the weather providers expect.</summary>
     public required string Code { get; init; }
 
     public string? DialCode { get; init; }

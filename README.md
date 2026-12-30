@@ -52,7 +52,7 @@ src/Yumiko.Application/
                        TriviaScoring, TriviaRound, TriviaRoundState, LeaderboardRanking,
                        MediaPoolBuilder, GameNaming
   Fun/                 LoveMeter
-  Forecast/            DailyForecastAggregator, UpcomingForecast, WeatherEmoji
+  Forecast/            DailyForecastAggregator, UpcomingForecast, SkyConditions, WeatherEmoji
   Helpers/             TextHelper, ImageHelper (SkiaSharp), EmojiHelper, RandomHelper
   Backups/             BackupState
 
@@ -60,7 +60,7 @@ src/Yumiko.Infrastructure/
   Anilist/             AnilistClient, AnilistGraphQLExecutor (Polly), AnilistQueries, Responses/
   Database/            DbConnectionFactory (Npgsql + Dapper), Rows/ (row DTOs)
   Repositories/        QuizLeaderboard, HigherOrLowerLeaderboard, HigherOrLowerDuoLeaderboard, AnilistUsers
-  OpenWeather/ Animals/ TraceMoe/ AnimeThemes/ Topgg/
+  GoogleWeather/ OpenWeather/ Animals/ TraceMoe/ AnimeThemes/ Topgg/
 
 src/Yumiko.Bot/
   Commands/Slash/      Anilist, Games, Interact, Misc, Owner, Stats

@@ -1,27 +1,24 @@
 using Yumiko.Application.Forecast;
+using Yumiko.Model.Enum;
 
 namespace Yumiko.Application.Tests.Forecast;
 
 public class WeatherEmojiTests
 {
     [Theory]
-    [InlineData("01d", "☀️")]
-    [InlineData("01n", "🌙")]
-    [InlineData("02d", "🌤️")]
-    [InlineData("04n", "☁️")]
-    [InlineData("10d", "🌦️")]
-    [InlineData("10n", "🌧️")]
-    [InlineData("11d", "⛈️")]
-    [InlineData("13d", "🌨️")]
-    [InlineData("50n", "🌫️")]
-    public void FromIcon_MapsKnownCodes(string icon, string expected) =>
-        Assert.Equal(expected, WeatherEmoji.FromIcon(icon));
+    [InlineData(SkyCondition.Clear, false, "☀️")]
+    [InlineData(SkyCondition.Clear, true, "🌙")]
+    [InlineData(SkyCondition.MostlyClear, false, "🌤️")]
+    [InlineData(SkyCondition.Cloudy, true, "☁️")]
+    [InlineData(SkyCondition.Showers, false, "🌦️")]
+    [InlineData(SkyCondition.Showers, true, "🌧️")]
+    [InlineData(SkyCondition.Unknown, false, "🌡️")]
+    public void From_DependsOnTheConditionAndTheTimeOfDay(SkyCondition condition, bool isNight, string expected) =>
+        Assert.Equal(expected, WeatherEmoji.From(condition, isNight));
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("99d")]
-    [InlineData("01")]
-    public void FromIcon_FallsBackOnUnknownCodes(string? icon) =>
-        Assert.Equal("🌡️", WeatherEmoji.FromIcon(icon));
+    [Fact]
+    public void From_CoversEveryKnownCondition() =>
+        Assert.All(
+            Enum.GetValues<SkyCondition>().Where(condition => condition != SkyCondition.Unknown),
+            condition => Assert.NotEqual(WeatherEmoji.From(SkyCondition.Unknown), WeatherEmoji.From(condition)));
 }

@@ -1,8 +1,13 @@
+using Yumiko.Model.Enum;
+
 namespace Yumiko.Model.Entities;
 
 public class Weather
 {
-    public required long CityId { get; init; }
+    public required WeatherProvider Provider { get; init; }
+
+    /// <summary>Page with the weather of the location on the provider's site.</summary>
+    public required string SourceUrl { get; init; }
 
     public required string CityName { get; init; }
 
@@ -11,8 +16,11 @@ public class Weather
 
     public string? Description { get; init; }
 
-    /// <summary>OpenWeatherMap icon code, e.g. <c>10d</c>.</summary>
-    public string? Icon { get; init; }
+    public SkyCondition Condition { get; init; }
+
+    public bool IsNight { get; init; }
+
+    public string? IconUrl { get; init; }
 
     public decimal Temperature { get; init; }
 
@@ -29,9 +37,11 @@ public class Weather
     /// <summary>Where the wind blows from, in degrees clockwise from north.</summary>
     public int? WindDegrees { get; init; }
 
-    public long Sunrise { get; init; }
+    /// <summary><c>null</c> when the sun does not rise that day (polar regions).</summary>
+    public long? Sunrise { get; init; }
 
-    public long Sunset { get; init; }
+    /// <summary><c>null</c> when the sun does not set that day (polar regions).</summary>
+    public long? Sunset { get; init; }
 
     /// <summary>Shift of the location from UTC, in seconds.</summary>
     public int TimezoneOffset { get; init; }

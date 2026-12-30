@@ -113,10 +113,12 @@ public sealed record GamesSettings(
 
 /// <summary>Daily forecast of <c>/weather</c>.</summary>
 /// <param name="ForecastMinEntriesPerDay">
-/// 3-hour steps a day needs to be shown; the forecast window cuts the first and last day short.
+/// 3-hour steps a day needs to be shown when the days are built from steps (OpenWeather): the forecast
+/// window cuts the first and last day short.
 /// </param>
-/// <param name="UpcomingSteps">3-hour steps shown in the upcoming hours section.</param>
-public sealed record WeatherSettings(int ForecastDays, int ForecastMinEntriesPerDay, int UpcomingSteps)
+/// <param name="UpcomingSteps">Steps shown in the upcoming hours section.</param>
+/// <param name="UpcomingStepHours">Hours between those steps.</param>
+public sealed record WeatherSettings(int ForecastDays, int ForecastMinEntriesPerDay, int UpcomingSteps, int UpcomingStepHours)
 {
     public static WeatherSettings FromConfiguration(IConfiguration configuration)
     {
@@ -124,7 +126,8 @@ public sealed record WeatherSettings(int ForecastDays, int ForecastMinEntriesPer
         return new WeatherSettings(
             section.GetValue<int?>("ForecastDays") ?? 5,
             section.GetValue<int?>("ForecastMinEntriesPerDay") ?? 4,
-            section.GetValue<int?>("UpcomingSteps") ?? 5);
+            section.GetValue<int?>("UpcomingSteps") ?? 5,
+            section.GetValue<int?>("UpcomingStepHours") ?? 3);
     }
 }
 

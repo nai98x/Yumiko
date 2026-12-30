@@ -691,6 +691,12 @@ public static class Keys
 
     public const string weather = "weather";
 
+    public const string weather_attribution_google = "weather_attribution_google";
+
+    public const string weather_attribution_japan = "weather_attribution_japan";
+
+    public const string weather_attribution_south_korea = "weather_attribution_south_korea";
+
     public const string weather_in = "weather_in";
 
     public const string website = "website";

@@ -5,6 +5,8 @@ namespace Yumiko.Infrastructure.Extensions;
 /// </summary>
 public sealed record ExternalApiTokens
 {
+    public required string GoogleMaps { get; init; }
+
     public required string OpenWeatherMap { get; init; }
 
     public required string TheCatApi { get; init; }

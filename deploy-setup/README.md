@@ -37,7 +37,8 @@ locally.
 |---|---|---------------------------------------|
 | `discordToken` | yes | Discord bot token                     |
 | `ConnectionStrings:Database` | yes | Database                              |
-| `openWeatherMapToken` | yes | `/weather`                            |
+| `googleMapsToken` | yes | `/weather` (see below)                |
+| `openWeatherMapToken` | yes | `/weather` where Google has no coverage |
 | `theCatApiToken` | yes | `/cat`                                |
 | `theDogApiToken` | yes | `/dog`                                |
 | `AnilistApiClientId` | yes | OAuth URL of `/anilist setprofile`    |
@@ -48,7 +49,11 @@ locally.
 is public and the path carries the server user name. Scheduled tasks do not run in DEBUG, so it is
 not required there.
 
-The six required ones are validated at startup: if any is missing the process fails right away
+`googleMapsToken` is a Google Maps Platform key with the **Weather API** and the **Geocoding API**
+enabled, on a project with billing. Restrict it to those two APIs and cap their daily quotas in the
+console: each `/weather` spends one geocoding request and three weather ones.
+
+The seven required ones are validated at startup: if any is missing the process fails right away
 instead of blowing up when someone uses the command. On top of that, if the database does not answer
 once the guilds finish downloading, the bot is marked as not initialized and answers that it is not
 ready instead of failing command by command.
@@ -60,6 +65,7 @@ Guild and channel ids and `Website` **are not secrets** and live in `appsettings
 ```bash
 dotnet user-secrets --project src/Yumiko.Bot set discordToken "YOUR_TOKEN"
 dotnet user-secrets --project src/Yumiko.Bot set "ConnectionStrings:Database" 'Host=...;Port=...;Database=...;Username=...;Password=...'
+dotnet user-secrets --project src/Yumiko.Bot set googleMapsToken "..."
 dotnet user-secrets --project src/Yumiko.Bot set openWeatherMapToken "..."
 dotnet user-secrets --project src/Yumiko.Bot set theCatApiToken "..."
 dotnet user-secrets --project src/Yumiko.Bot set theDogApiToken "..."
@@ -126,6 +132,7 @@ token before doing the full smoke test.
    ```
    discordToken=...
    ConnectionStrings__Database=Host=...;Port=...;Database=...;Username=...;Password=...
+   googleMapsToken=...
    openWeatherMapToken=...
    theCatApiToken=...
    theDogApiToken=...

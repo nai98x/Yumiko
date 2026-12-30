@@ -1,5 +1,6 @@
 using Yumiko.Application.Forecast;
 using Yumiko.Model.Entities;
+using Yumiko.Model.Enum;
 
 namespace Yumiko.Application.Tests.Forecast;
 
@@ -10,14 +11,14 @@ public class DailyForecastAggregatorTests
     // 2026-11-30 00:00 UTC
     private static readonly long Midnight = new DateTimeOffset(2026, 11, 30, 0, 0, 0, TimeSpan.Zero).ToUnixTimeSeconds();
 
-    private static ForecastEntry Entry(long timestamp, decimal min = 10, decimal max = 20, string? icon = "01d", decimal pop = 0) =>
+    private static ForecastEntry Entry(long timestamp, decimal min = 10, decimal max = 20, SkyCondition condition = SkyCondition.Clear, decimal pop = 0) =>
         new()
         {
             Timestamp = timestamp,
             TemperatureMin = min,
             TemperatureMax = max,
-            Icon = icon,
-            Description = icon,
+            Condition = condition,
+            Description = condition.ToString(),
             PrecipitationProbability = pop,
         };
 
@@ -96,20 +97,34 @@ public class DailyForecastAggregatorTests
         {
             Entries =
             [
-                Entry(Midnight, icon: "01n"),
-                Entry(Midnight + 3 * ThreeHours, icon: "10d"),
-                Entry(Midnight + 4 * ThreeHours, icon: "03d"),
-                Entry(Midnight + 7 * ThreeHours, icon: "02n"),
+                Entry(Midnight, condition: SkyCondition.Clear),
+                Entry(Midnight + 3 * ThreeHours, condition: SkyCondition.Rain),
+                Entry(Midnight + 4 * ThreeHours, condition: SkyCondition.PartlyCloudy),
+                Entry(Midnight + 7 * ThreeHours, condition: SkyCondition.Cloudy),
             ],
         };
 
         DailyForecast day = Assert.Single(DailyForecastAggregator.Aggregate(forecast, maxDays: 5, minEntriesPerDay: 1));
 
-        Assert.Equal("03d", day.Icon);
-        Assert.Equal("03d", day.Description);
+        Assert.Equal(SkyCondition.PartlyCloudy, day.Condition);
+        Assert.Equal(nameof(SkyCondition.PartlyCloudy), day.Description);
     }
 
     [Fact]
     public void Aggregate_ReturnsNothingForAnEmptyForecast() =>
         Assert.Empty(DailyForecastAggregator.Aggregate(new WeatherForecast { Entries = [] }, maxDays: 5, minEntriesPerDay: 1));
+
+    [Fact]
+    public void Aggregate_PrefersTheDaysOfTheProvider()
+    {
+        DailyForecast first = new(new DateOnly(2026, 11, 30), 5, 15, SkyCondition.Rain, null, 0.5m);
+        DailyForecast second = first with { Date = first.Date.AddDays(1) };
+        WeatherForecast forecast = new()
+        {
+            Entries = Steps(Midnight, 16).Entries,
+            Days = [second, first, first with { Date = first.Date.AddDays(2) }],
+        };
+
+        Assert.Equal([first, second], DailyForecastAggregator.Aggregate(forecast, maxDays: 2, minEntriesPerDay: 4));
+    }
 }

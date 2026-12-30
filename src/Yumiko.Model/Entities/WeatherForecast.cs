@@ -1,3 +1,5 @@
+using Yumiko.Model.Enum;
+
 namespace Yumiko.Model.Entities;
 
 public class WeatherForecast
@@ -6,9 +8,12 @@ public class WeatherForecast
     public int TimezoneOffset { get; init; }
 
     public required IReadOnlyList<ForecastEntry> Entries { get; init; }
+
+    /// <summary>Empty when the provider only reports steps; the days are then built from <see cref="Entries"/>.</summary>
+    public IReadOnlyList<DailyForecast> Days { get; init; } = [];
 }
 
-/// <summary>One 3-hour step of the forecast.</summary>
+/// <summary>One step of the forecast: 1 or 3 hours, depending on the provider.</summary>
 public class ForecastEntry
 {
     public long Timestamp { get; init; }
@@ -19,7 +24,9 @@ public class ForecastEntry
 
     public decimal TemperatureMax { get; init; }
 
-    public string? Icon { get; init; }
+    public SkyCondition Condition { get; init; }
+
+    public bool IsNight { get; init; }
 
     public string? Description { get; init; }
 

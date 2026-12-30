@@ -2,14 +2,6 @@ using Yumiko.Model.Entities;
 
 namespace Yumiko.Application.Forecast;
 
-public sealed record DailyForecast(
-    DateOnly Date,
-    decimal TemperatureMin,
-    decimal TemperatureMax,
-    string? Icon,
-    string? Description,
-    decimal PrecipitationProbability);
-
 public static class DailyForecastAggregator
 {
     public static DateTime LocalTime(long unixSeconds, int timezoneOffset) =>
@@ -19,18 +11,21 @@ public static class DailyForecastAggregator
         DateOnly.FromDateTime(LocalTime(unixSeconds, timezoneOffset));
 
     /// <summary>
-    /// Groups the 3-hour steps by the local day of the location. The window rarely starts or ends at
-    /// midnight, so days with fewer than <paramref name="minEntriesPerDay"/> steps are left out: their
-    /// min/max would only cover a few hours.
+    /// Takes the days of the provider if it reports them. Otherwise it groups the steps by the local day
+    /// of the location. The window rarely starts or ends at midnight, so days with fewer than
+    /// <paramref name="minEntriesPerDay"/> steps are left out: their min/max would only cover a few hours.
     /// </summary>
-    public static IReadOnlyList<DailyForecast> Aggregate(WeatherForecast forecast, int maxDays, int minEntriesPerDay) =>
-        forecast.Entries
-            .GroupBy(entry => LocalDate(entry.Timestamp, forecast.TimezoneOffset))
-            .Where(day => day.Count() >= minEntriesPerDay)
-            .OrderBy(day => day.Key)
-            .Take(maxDays)
-            .Select(day => ToDaily(day.Key, [.. day], forecast.TimezoneOffset))
-            .ToList();
+    public static IReadOnlyList<DailyForecast> Aggregate(WeatherForecast forecast, int maxDays, int minEntriesPerDay)
+    {
+        IEnumerable<DailyForecast> days = forecast.Days.Count > 0
+            ? forecast.Days
+            : forecast.Entries
+                .GroupBy(entry => LocalDate(entry.Timestamp, forecast.TimezoneOffset))
+                .Where(day => day.Count() >= minEntriesPerDay)
+                .Select(day => ToDaily(day.Key, [.. day], forecast.TimezoneOffset));
+
+        return days.OrderBy(day => day.Date).Take(maxDays).ToList();
+    }
 
     private static DailyForecast ToDaily(DateOnly date, List<ForecastEntry> entries, int timezoneOffset)
     {
@@ -41,7 +36,7 @@ public static class DailyForecastAggregator
             date,
             entries.Min(entry => entry.TemperatureMin),
             entries.Max(entry => entry.TemperatureMax),
-            representative.Icon,
+            representative.Condition,
             representative.Description,
             entries.Max(entry => entry.PrecipitationProbability));
     }

@@ -101,6 +101,7 @@ public static class Program
             .AddApplication()
             .AddInfrastructure(dbConnectionString, new ExternalApiTokens
             {
+                GoogleMaps = Required(host.Configuration, "googleMapsToken"),
                 OpenWeatherMap = Required(host.Configuration, "openWeatherMapToken"),
                 TheCatApi = Required(host.Configuration, "theCatApiToken"),
                 TheDogApi = Required(host.Configuration, "theDogApiToken"),

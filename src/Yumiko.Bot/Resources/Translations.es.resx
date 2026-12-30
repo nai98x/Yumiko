@@ -1008,6 +1008,15 @@ Su nuevo record es: **{2}**</value>
   <data name="weather" xml:space="preserve">
     <value>Clima</value>
   </data>
+  <data name="weather_attribution_google" xml:space="preserve">
+    <value>Google Maps · Fuente: Incluye datos meteorológicos de Google.</value>
+  </data>
+  <data name="weather_attribution_japan" xml:space="preserve">
+    <value>気象データ提供： 株式会社ウェザーニューズ</value>
+  </data>
+  <data name="weather_attribution_south_korea" xml:space="preserve">
+    <value>날씨 정보 제공: 웨더뉴스</value>
+  </data>
   <data name="weather_in" xml:space="preserve">
     <value>Clima en</value>
   </data>

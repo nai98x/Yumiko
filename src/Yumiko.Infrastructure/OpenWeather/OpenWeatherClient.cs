@@ -2,30 +2,40 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
 using System.Web;
+using Yumiko.Application.Forecast;
 using Yumiko.Model.Entities;
+using Yumiko.Model.Enum;
 using Yumiko.Model.Interfaces;
 
 namespace Yumiko.Infrastructure.OpenWeather;
 
 internal sealed class OpenWeatherClient(HttpClient http, string apiKey) : IWeatherClient
 {
-    public async Task<Weather?> GetWeatherAsync(string city, string country, string language, CancellationToken cancellationToken = default)
+    public async Task<WeatherReport?> GetWeatherAsync(string city, string country, string language, CancellationToken cancellationToken = default)
     {
-        WeatherResponse? data = await GetAsync<WeatherResponse>("weather", city, country, language, cancellationToken);
-        if (data is null)
-        {
-            return null;
-        }
+        Task<WeatherResponse?> currentTask = GetAsync<WeatherResponse>("weather", city, country, language, cancellationToken);
+        Task<ForecastResponse?> forecastTask = GetAsync<ForecastResponse>("forecast", city, country, language, cancellationToken);
+        await Task.WhenAll(currentTask, forecastTask);
 
+        return await currentTask is { } current
+            ? new WeatherReport(ToWeather(current, city), ToForecast(await forecastTask))
+            : null;
+    }
+
+    private static Weather ToWeather(WeatherResponse data, string city)
+    {
         WeatherCondition? condition = data.Weather?.FirstOrDefault();
 
         return new Weather
         {
-            CityId = data.Id,
+            Provider = WeatherProvider.OpenWeather,
+            SourceUrl = $"https://openweathermap.org/city/{data.Id}",
             CityName = data.Name ?? city,
             CountryCode = data.Sys?.Country,
             Description = condition?.Description,
-            Icon = condition?.Icon,
+            Condition = SkyConditions.FromOpenWeatherIcon(condition?.Icon),
+            IsNight = IsNight(condition),
+            IconUrl = condition?.Icon is { } icon ? $"https://openweathermap.org/img/wn/{icon}@2x.png" : null,
             Temperature = data.Main?.Temp ?? 0,
             TemperatureMin = data.Main?.TempMin ?? 0,
             TemperatureMax = data.Main?.TempMax ?? 0,
@@ -33,39 +43,33 @@ internal sealed class OpenWeatherClient(HttpClient http, string apiKey) : IWeath
             Humidity = data.Main?.Humidity ?? 0,
             WindSpeedKmh = (data.Wind?.Speed ?? 0) * 3.6m,
             WindDegrees = data.Wind?.Deg,
-            Sunrise = data.Sys?.Sunrise ?? 0,
-            Sunset = data.Sys?.Sunset ?? 0,
+            Sunrise = data.Sys?.Sunrise is > 0 ? data.Sys.Sunrise : null,
+            Sunset = data.Sys?.Sunset is > 0 ? data.Sys.Sunset : null,
             TimezoneOffset = data.Timezone,
         };
     }
 
-    public async Task<WeatherForecast?> GetForecastAsync(string city, string country, string language, CancellationToken cancellationToken = default)
+    private static WeatherForecast ToForecast(ForecastResponse? data) => new()
     {
-        ForecastResponse? data = await GetAsync<ForecastResponse>("forecast", city, country, language, cancellationToken);
-        if (data is null)
+        TimezoneOffset = data?.City?.Timezone ?? 0,
+        Entries = (data?.List ?? []).Select(item =>
         {
-            return null;
-        }
-
-        return new WeatherForecast
-        {
-            TimezoneOffset = data.City?.Timezone ?? 0,
-            Entries = (data.List ?? []).Select(item =>
+            WeatherCondition? condition = item.Weather?.FirstOrDefault();
+            return new ForecastEntry
             {
-                WeatherCondition? condition = item.Weather?.FirstOrDefault();
-                return new ForecastEntry
-                {
-                    Timestamp = item.Dt,
-                    Temperature = item.Main?.Temp ?? 0,
-                    TemperatureMin = item.Main?.TempMin ?? 0,
-                    TemperatureMax = item.Main?.TempMax ?? 0,
-                    Icon = condition?.Icon,
-                    Description = condition?.Description,
-                    PrecipitationProbability = item.Pop,
-                };
-            }).ToList(),
-        };
-    }
+                Timestamp = item.Dt,
+                Temperature = item.Main?.Temp ?? 0,
+                TemperatureMin = item.Main?.TempMin ?? 0,
+                TemperatureMax = item.Main?.TempMax ?? 0,
+                Condition = SkyConditions.FromOpenWeatherIcon(condition?.Icon),
+                IsNight = IsNight(condition),
+                Description = condition?.Description,
+                PrecipitationProbability = item.Pop,
+            };
+        }).ToList(),
+    };
+
+    private static bool IsNight(WeatherCondition? condition) => condition?.Icon?.EndsWith('n') ?? false;
 
     private async Task<T?> GetAsync<T>(string endpoint, string city, string country, string language, CancellationToken cancellationToken)
         where T : class
