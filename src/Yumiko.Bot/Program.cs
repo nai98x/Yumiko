@@ -106,7 +106,7 @@ public static class Program
                 TheCatApi = Required(host.Configuration, "theCatApiToken"),
                 TheDogApi = Required(host.Configuration, "theDogApiToken"),
                 Topgg = host.Configuration.GetValue<string>("topggToken"),
-            })
+            }, WeatherSettings.FromConfiguration(host.Configuration).GoogleDailyLimit)
             .AddConfiguredDiscordClient(discordToken, botConfig, timeouts)
             .AddSerilog()
             .AddObservability()

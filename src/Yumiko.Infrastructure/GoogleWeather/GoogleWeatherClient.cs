@@ -2,7 +2,9 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Web;
+using Microsoft.Extensions.Logging;
 using Yumiko.Application.Forecast;
+using Yumiko.Application.Helpers;
 using Yumiko.Infrastructure.OpenWeather;
 using Yumiko.Model.Entities;
 using Yumiko.Model.Enum;
@@ -10,7 +12,12 @@ using Yumiko.Model.Interfaces;
 
 namespace Yumiko.Infrastructure.GoogleWeather;
 
-internal sealed class GoogleWeatherClient(HttpClient http, string apiKey, OpenWeatherClient fallback) : IWeatherClient
+internal sealed class GoogleWeatherClient(
+    HttpClient http,
+    string apiKey,
+    DailyQuota quota,
+    OpenWeatherClient fallback,
+    ILogger<GoogleWeatherClient> logger) : IWeatherClient
 {
     private const string GeocodeUrl = "https://maps.googleapis.com/maps/api/geocode/json";
     private const string WeatherUrl = "https://weather.googleapis.com/v1/";
@@ -27,19 +34,45 @@ internal sealed class GoogleWeatherClient(HttpClient http, string apiKey, OpenWe
             return await fallback.GetWeatherAsync(city, country, language, cancellationToken);
         }
 
+        if (!quota.TryTake(DateTimeOffset.UtcNow))
+        {
+            logger.LogWarning("Daily limit of Google weather lookups reached, using OpenWeather");
+            return await fallback.GetWeatherAsync(city, country, language, cancellationToken);
+        }
+
+        WeatherReport? report;
+        string? fallbackCountry;
+
+        try
+        {
+            (report, fallbackCountry) = await GetFromGoogleAsync(city, country, language, cancellationToken);
+        }
+        catch (HttpRequestException ex)
+        {
+            logger.LogWarning(ex, "Google weather failed, using OpenWeather");
+            fallbackCountry = country;
+            report = null;
+        }
+
+        return fallbackCountry is null
+            ? report
+            : await fallback.GetWeatherAsync(city, fallbackCountry, language, cancellationToken);
+    }
+
+    /// <returns>
+    /// The report (<c>null</c> if the location does not exist), or the country to ask the fallback for if
+    /// Google has no data of the location.
+    /// </returns>
+    private async Task<(WeatherReport? Report, string? FallbackCountry)> GetFromGoogleAsync(string city, string country, string language, CancellationToken cancellationToken)
+    {
         GeocodeResult? place = await GeocodeAsync(city, country, language, cancellationToken);
         if (place?.Geometry?.Location is not { } location)
         {
-            return null;
+            return (null, null);
         }
 
-        // The country can also be typed by hand, so its code is only certain at this point.
         AddressComponent? countryComponent = place.AddressComponents?.FirstOrDefault(component => component.Is("country"));
         string? countryCode = countryComponent?.ShortName;
-        if (countryCode is not null && UnavailableCountries.Contains(countryCode))
-        {
-            return await fallback.GetWeatherAsync(city, countryCode, language, cancellationToken);
-        }
 
         string coordinates = string.Create(CultureInfo.InvariantCulture, $"location.latitude={location.Lat}&location.longitude={location.Lng}");
         string query = $"{coordinates}&languageCode={language}&unitsSystem=METRIC";
@@ -51,7 +84,7 @@ internal sealed class GoogleWeatherClient(HttpClient http, string apiKey, OpenWe
 
         if (await currentTask is not { } current)
         {
-            return await fallback.GetWeatherAsync(city, countryCode ?? country, language, cancellationToken);
+            return (null, countryCode ?? country);
         }
 
         List<ForecastHour> hours = (await hoursTask)?.ForecastHours ?? [];
@@ -96,12 +129,12 @@ internal sealed class GoogleWeatherClient(HttpClient http, string apiKey, OpenWe
             Days = days.Select(ToDaily).ToList(),
         };
 
-        return new WeatherReport(weather, forecast);
+        return (new WeatherReport(weather, forecast), null);
     }
 
     private async Task<GeocodeResult?> GeocodeAsync(string city, string country, string language, CancellationToken cancellationToken)
     {
-        string url = $"{GeocodeUrl}?address={HttpUtility.UrlEncode(city)}&components=country:{HttpUtility.UrlEncode(country)}&language={language}&key={apiKey}";
+        string url = $"{GeocodeUrl}?address={HttpUtility.UrlEncode(city)}&components=country:{country}&language={language}&key={apiKey}";
 
         using HttpResponseMessage response = await http.GetAsync(url, cancellationToken);
         response.EnsureSuccessStatusCode();

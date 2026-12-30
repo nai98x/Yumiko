@@ -17,6 +17,16 @@ public sealed class CountriesCatalog
     public IEnumerable<Country> Search(string? text, int limit = 10) =>
         Countries.Where(p => p.Matches(text)).Take(limit);
 
+    /// <summary>
+    /// Finds a country by its code (what the autocomplete sends) or by its name, which is what arrives
+    /// when the user types it without picking an option.
+    /// </summary>
+    public Country? Find(string text)
+    {
+        string trimmed = text.Trim();
+        return Countries.FirstOrDefault(country => country.IsExactly(trimmed));
+    }
+
     private static IReadOnlyList<Country> Load()
     {
         string path = Path.Combine(AppContext.BaseDirectory, "Resources", "countries.json");

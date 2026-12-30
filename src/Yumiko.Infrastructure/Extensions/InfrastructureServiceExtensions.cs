@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Yumiko.Application.Helpers;
 using Yumiko.Infrastructure.Http;
 using Yumiko.Infrastructure.Animals;
 using Yumiko.Infrastructure.Anilist;
@@ -22,7 +23,7 @@ public static class InfrastructureServiceExtensions
     // by default. It applies to both its REST and its GraphQL host.
     private const string UserAgent = "Yumiko/1.0 (+https://github.com/nai98x/Yumiko)";
 
-    public static IServiceCollection AddInfrastructure(this IServiceCollection services, string dbConnectionString, ExternalApiTokens tokens)
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, string dbConnectionString, ExternalApiTokens tokens, int googleWeatherDailyLimit)
     {
         services.AddSingleton(new DbConnectionFactory(dbConnectionString));
         services.AddSingleton<IQuizLeaderboardRepository, QuizLeaderboardRepository>();
@@ -36,9 +37,15 @@ public static class InfrastructureServiceExtensions
             client.BaseAddress = new Uri("https://api.openweathermap.org/data/2.5/"))
             .AddTypedClient(http => new OpenWeatherClient(http, tokens.OpenWeatherMap));
 
+        DailyQuota googleWeatherQuota = new(googleWeatherDailyLimit);
+
         services.AddHttpClient(nameof(GoogleWeatherClient))
-            .AddTypedClient<IWeatherClient>((http, provider) =>
-                new GoogleWeatherClient(http, tokens.GoogleMaps, provider.GetRequiredService<OpenWeatherClient>()));
+            .AddTypedClient<IWeatherClient>((http, provider) => new GoogleWeatherClient(
+                http,
+                tokens.GoogleMaps,
+                googleWeatherQuota,
+                provider.GetRequiredService<OpenWeatherClient>(),
+                provider.GetRequiredService<ILogger<GoogleWeatherClient>>()));
 
         services.AddHttpClient<IAnimalImageClient, AnimalImageClient>()
             .AddTypedClient<IAnimalImageClient>(http => new AnimalImageClient(http, tokens.TheCatApi, tokens.TheDogApi));

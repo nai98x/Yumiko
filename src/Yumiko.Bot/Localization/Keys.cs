@@ -129,6 +129,8 @@ public static class Keys
 
     public const string confirm_delete_stats = "confirm_delete_stats";
 
+    public const string country_not_found = "country_not_found";
+
     public const string creating_poll = "creating_poll";
 
     public const string creation_date = "creation_date";

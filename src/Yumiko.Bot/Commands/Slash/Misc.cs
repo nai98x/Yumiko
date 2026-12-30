@@ -29,6 +29,7 @@ public sealed class Misc(
     ILocalizer localizer,
     DiscordBotService discordBotService,
     IWeatherClient weatherClient,
+    CountriesCatalog countries,
     IAnimalImageClient animalImageClient,
     BotConfiguration config,
     TopggService topgg,
@@ -79,8 +80,14 @@ public sealed class Misc(
 
         await ctx.DeferResponseAsync();
 
+        if (countries.Find(country) is not { } knownCountry)
+        {
+            await ctx.EditResponseAsync(ErrorEmbed.Create(loc[Keys.error], loc.Format(Keys.country_not_found, country)));
+            return;
+        }
+
         string language = loc.IsSpanish ? "es" : "en";
-        WeatherReport? report = await weatherClient.GetWeatherAsync(city, country, language);
+        WeatherReport? report = await weatherClient.GetWeatherAsync(city, knownCountry.Code, language);
 
         if (report is null)
         {

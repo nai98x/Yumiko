@@ -38,7 +38,7 @@ locally.
 | `discordToken` | yes | Discord bot token                     |
 | `ConnectionStrings:Database` | yes | Database                              |
 | `googleMapsToken` | yes | `/weather` (see below)                |
-| `openWeatherMapToken` | yes | `/weather` where Google has no coverage |
+| `openWeatherMapToken` | yes | `/weather` fallback: no coverage, limit reached or Google down |
 | `theCatApiToken` | yes | `/cat`                                |
 | `theDogApiToken` | yes | `/dog`                                |
 | `AnilistApiClientId` | yes | OAuth URL of `/anilist setprofile`    |
@@ -51,7 +51,10 @@ not required there.
 
 `googleMapsToken` is a Google Maps Platform key with the **Weather API** and the **Geocoding API**
 enabled, on a project with billing. Restrict it to those two APIs and cap their daily quotas in the
-console: each `/weather` spends one geocoding request and three weather ones.
+console: each `/weather` spends one geocoding request and three weather ones. `Weather:GoogleDailyLimit`
+(`appsettings.json`) sets how many lookups a day go to Google; past it, or if Google fails or rejects
+the request, `/weather` answers with OpenWeather. That counter is in memory and restarts with the bot,
+so the quota of the console is the one that guarantees the cost.
 
 The seven required ones are validated at startup: if any is missing the process fails right away
 instead of blowing up when someone uses the command. On top of that, if the database does not answer

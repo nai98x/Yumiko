@@ -111,14 +111,18 @@ public sealed record GamesSettings(
     }
 }
 
-/// <summary>Daily forecast of <c>/weather</c>.</summary>
+/// <summary>Forecast and provider of <c>/weather</c>.</summary>
 /// <param name="ForecastMinEntriesPerDay">
 /// 3-hour steps a day needs to be shown when the days are built from steps (OpenWeather): the forecast
 /// window cuts the first and last day short.
 /// </param>
 /// <param name="UpcomingSteps">Steps shown in the upcoming hours section.</param>
 /// <param name="UpcomingStepHours">Hours between those steps.</param>
-public sealed record WeatherSettings(int ForecastDays, int ForecastMinEntriesPerDay, int UpcomingSteps, int UpcomingStepHours)
+/// <param name="GoogleDailyLimit">
+/// Lookups per day answered by Google, the rest go to OpenWeather. Each one spends three requests of the
+/// Weather API: 50 a day stay under 5,000 a month, the lowest free tier.
+/// </param>
+public sealed record WeatherSettings(int ForecastDays, int ForecastMinEntriesPerDay, int UpcomingSteps, int UpcomingStepHours, int GoogleDailyLimit)
 {
     public static WeatherSettings FromConfiguration(IConfiguration configuration)
     {
@@ -127,7 +131,8 @@ public sealed record WeatherSettings(int ForecastDays, int ForecastMinEntriesPer
             section.GetValue<int?>("ForecastDays") ?? 5,
             section.GetValue<int?>("ForecastMinEntriesPerDay") ?? 4,
             section.GetValue<int?>("UpcomingSteps") ?? 5,
-            section.GetValue<int?>("UpcomingStepHours") ?? 3);
+            section.GetValue<int?>("UpcomingStepHours") ?? 3,
+            section.GetValue<int?>("GoogleDailyLimit") ?? 50);
     }
 }
 

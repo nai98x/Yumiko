@@ -489,6 +489,9 @@ Su nuevo record es: **{2}**</value>
   <data name="lobby_timed_out" xml:space="preserve">
     <value>La partida no se empezó a tiempo</value>
   </data>
+  <data name="country_not_found" xml:space="preserve">
+    <value>País `{0}` no encontrado. Elige uno de la lista que aparece al escribir.</value>
+  </data>
   <data name="location_not_found" xml:space="preserve">
     <value>Localidad `{0}, {1}` no encontrada</value>
   </data>

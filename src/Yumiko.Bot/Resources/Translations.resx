@@ -489,6 +489,9 @@ Your new record is: **{2}**</value>
   <data name="lobby_timed_out" xml:space="preserve">
     <value>The game was not started in time</value>
   </data>
+  <data name="country_not_found" xml:space="preserve">
+    <value>Country `{0}` not found. Pick one from the list that appears as you type.</value>
+  </data>
   <data name="location_not_found" xml:space="preserve">
     <value>Location `{0}, {1}` not found</value>
   </data>
